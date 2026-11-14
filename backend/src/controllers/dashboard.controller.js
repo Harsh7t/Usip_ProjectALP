@@ -1,5 +1,6 @@
 import { asyncHandler } from '../utils/async-handler.js';
 import { ApiResponse } from '../utils/api-response.js';
+import { ApiError } from '../utils/api-error.js';
 import { ROLES } from '../config/roles.js';
 import { AparForm } from '../models/aparForm.model.js';
 import { Department } from '../models/department.model.js';
@@ -141,7 +142,7 @@ const resolveDashboardScope = (req) => {
     if (role === ROLES.DEPARTMENT_HOD) {
         const hodDept = req.user?.departmentId;
         if (!hodDept) {
-            return { academicYear, departmentId: 'All', departmentLocked: true };
+            throw new ApiError(403, 'No department is assigned to your account');
         }
         return { academicYear, departmentId: hodDept, departmentLocked: true };
     }

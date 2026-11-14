@@ -8,6 +8,12 @@ export const errorHandler = (err, req, res, next)=>{
     // browser-side 500 and cannot be diagnosed.
     console.error(`[API ERROR] ${req.method} ${req.originalUrl || req.url}`, err?.stack || err);
 
+    // csrf-csrf rejections are a client error, not a server fault. (They used to
+    // surface as 500, which also defeated the frontend's refresh-and-retry.)
+    if (err?.code === 'EBADCSRFTOKEN') {
+        return res.status(403).json({ message: 'Invalid CSRF token', statusCode: 403, errors: [], success: false });
+    }
+
     if (err?.name === 'MulterError') {
         const message = err.code === 'LIMIT_FILE_SIZE'
             ? 'File exceeds the 50 MB limit'

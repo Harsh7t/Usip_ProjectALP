@@ -13,7 +13,7 @@ import {
 } from '../controllers/feedback.controller.js';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 
 router.post('/analyze/alumni', upload.single('file'), analyzeAlumniFeedback);
 router.post('/analyze/course', upload.single('file'), analyzeCourseFeedback);

@@ -4,6 +4,8 @@ import { ApiResponse } from '../utils/api-response.js';
 import { FacultyProfile } from '../models/facultyProfile.model.js';
 import { Faculty, User } from '../models/index.js';
 import { assertFacultyAccess, getCurrentFacultyId } from '../utils/apar-access.js';
+import { hasAnyRole } from '../middlewares/auth.middleware.js';
+import { ROLES } from '../config/roles.js';
 import { getTemporaryDocument, recordCompletedTemporaryDocument, removeTemporaryDocument, discardTemporaryDocument } from '../services/apar-temp-document.service.js';
 import { uploadLocalFile, createProfileEducationDocumentPath } from '../services/minio.service.js';
 
@@ -240,7 +242,21 @@ export const getAllProfiles = asyncHandler(async (req, res) => {
     }
   });
 
-  const data = Array.from(profileMap.values());
+  let data = Array.from(profileMap.values());
+
+  // Only administrators get personal/contact details. Everyone else (faculty
+  // picking co-authors in a dropdown) gets a name-and-department directory.
+  if (!hasAnyRole(req.user, [ROLES.IQAC_HEAD, ROLES.DEAN, ROLES.DEPARTMENT_HOD])) {
+    data = data.map((p) => ({
+      faculty_id: p.faculty_id,
+      basic_info: { full_name: p.basic_info?.full_name },
+      professional_info: {
+        designation: p.professional_info?.designation,
+        department: p.professional_info?.department
+      }
+    }));
+  }
+
   res.status(200).json(new ApiResponse(200, data, 'All profiles fetched'));
 });
 

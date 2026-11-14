@@ -230,19 +230,18 @@ export default function UserManagement() {
 
     setSaving(true);
     try {
-      const finalPassword = createForm.password?.trim() || trimmedUserId.substring(0, 5).toLowerCase() + '@888';
-      await userManagementService.createUser({
+      // The server generates a random one-time password and returns it once.
+      const created = await userManagementService.createUser({
         userId: trimmedUserId,
         name: createForm.name.trim(),
         email: normalizedEmail,
         designation: createForm.designation?.trim() || null,
         role: createForm.role,
-        password: finalPassword,
         departmentId: createForm.departmentId.trim(),
         isReportingOfficer: createForm.isReportingOfficer === 'yes',
         isReviewingOfficer: createForm.isReviewingOfficer === 'yes'
       });
-      toast.success(`User created successfully. Password: ${finalPassword}`);
+      toast.success(`User created. Temporary password (shown once, copy it now): ${created?.temporaryPassword || 'as configured on the server'}`, { duration: Infinity, closeButton: true });
       setCreateForm(emptyCreateForm);
       await refreshData();
     } catch (error) {
@@ -481,7 +480,7 @@ export default function UserManagement() {
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block md:col-span-2">
                 <span className="mb-2 block text-sm font-medium text-gray-700">Temporary password</span>
-                <p className="mb-2 text-xs text-gray-500">Auto-generated: first 5 letters of Employee ID + @888</p>
+                <p className="mb-2 text-xs text-gray-500">A random temporary password is generated on the server and shown once after the user is created.</p>
                 <div className="relative">
                   <input
                     type={createPasswordVisible ? 'text' : 'password'}

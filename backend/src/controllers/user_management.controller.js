@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { asyncHandler } from '../utils/async-handler.js';
 import { ApiError } from '../utils/api-error.js';
 import { ApiResponse } from '../utils/api-response.js';
@@ -115,12 +116,14 @@ export const createManagedUser = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Valid department is required');
   }
 
-  let passwordToHash = password || DEFAULT_INITIAL_PASSWORD;
-  if (!passwordToHash) {
-    // Generate default password: first 5 lowercase letters of userId + @888
-    passwordToHash = normalizedUserId.substring(0, 5).toLowerCase() + '@888';
-  }
-  // Password policy validation bypassed for auto-generated passwords
+  // No password supplied -> generate a random one-time password and hand it back
+  // to the admin once. (The old default, <first 5 of ID>@888, was guessable by
+  // anyone who knew an employee ID.) Supplied passwords must pass the policy.
+  const generatedPassword = password || DEFAULT_INITIAL_PASSWORD
+    ? null
+    : `${crypto.randomBytes(12).toString('base64url')}7a`;
+  const passwordToHash = generatedPassword || password || DEFAULT_INITIAL_PASSWORD;
+  validatePasswordPolicy(passwordToHash);
 
   const shouldCreateFaculty = isFaculty !== undefined ? normalizeBoolean(isFaculty) : ['Faculty Member', 'IQAC Head', 'Dean', 'Department HOD'].includes(normalizedRole);
   const shouldBeReportingOfficer = normalizeBoolean(isReportingOfficer);
@@ -226,7 +229,10 @@ export const createManagedUser = asyncHandler(async (req, res) => {
   }
 
   res.status(201).json(
-    new ApiResponse(201, { user: sanitizeAdminUser(createdUser) }, 'User created successfully')
+    new ApiResponse(201, {
+      user: sanitizeAdminUser(createdUser),
+      ...(generatedPassword ? { temporaryPassword: generatedPassword } : {})
+    }, 'User created successfully')
   );
 });
 
@@ -265,6 +271,10 @@ export const updateManagedUser = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Valid role is required');
   }
 
+  if (aparRole !== undefined && aparRole !== null && !Object.values(APAR_ROLES).includes(aparRole)) {
+    throw new ApiError(400, 'Valid APAR role is required');
+  }
+
   const nextAparRole = normalizedRole === ROLES.DEAN
     ? APAR_ROLES.DEAN
     : aparRole === undefined
@@ -292,7 +302,8 @@ export const updateManagedUser = asyncHandler(async (req, res) => {
     validatePasswordPolicy(password);
 
     const passwordHash = await hashPassword(password);
-    finalUser = await updateUserPassword(id, passwordHash);
+    // An admin reset must also kill any session opened with the old password.
+    finalUser = await updateUserPassword(id, passwordHash, { clearSession: true });
   }
 
   res.status(200).json(

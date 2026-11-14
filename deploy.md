@@ -30,7 +30,7 @@ Here is a step-by-step guide on what you have to do and what you'll need to chan
 5. **Deploy MinIO (Object Storage)**
    - Click **New** -> **Docker Image** -> type `minio/minio`.
    - Go to **Settings** -> **Volumes** and add a **Persistent Volume** mounted at `/data` (otherwise your uploaded files will be deleted every time the app restarts).
-   - Under **Variables**, add your `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` (e.g. `minioadmin` for both).
+   - Under **Variables**, add your `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` (long random values - never `minioadmin`).
    - Under **Service**, set the **Custom Start Command** to: `server /data --console-address ":9001"`
    - Go to **Settings** -> **Networking** and generate domains for both port `9000` (API) and port `9001` (Console) if you need public access.
 

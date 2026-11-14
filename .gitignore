@@ -1,0 +1,10 @@
+# Secrets and credentials must never be committed
+.env
+.env.*
+!.env.example
+usernamepassword.txt
+*.pem
+*.key
+
+node_modules/
+.DS_Store

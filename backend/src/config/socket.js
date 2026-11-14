@@ -1,5 +1,8 @@
 import { Server } from 'socket.io';
-import jwt from 'jsonwebtoken';
+import { authCookieName } from '../utils/jwt.js';
+import { resolveSession, hasAnyRole } from '../middlewares/auth.middleware.js';
+import { assertFacultyAccess } from '../utils/apar-access.js';
+import { ROLES } from './roles.js';
 import { User } from '../models/user.model.js';
 import { Faculty } from '../models/faculty.model.js';
 
@@ -76,106 +79,70 @@ const normalizeAy = (ay) => {
 export const initializeSocket = (httpServer) => {
     io = new Server(httpServer, {
         cors: {
-            origin: process.env.ORIGIN || "http://localhost:5173",
+            origin: (process.env.ORIGIN || 'http://localhost:5173').split(',').map((value) => value.trim()).filter(Boolean),
             credentials: true
         }
     });
 
-    // Middleware for authentication (optional)
-    io.use((socket, next) => {
-        const token = socket.handshake.auth.token;
-        if (token) {
-            try {
-                if (!process.env.JWT_SECRET) {
-                    throw new Error('JWT_SECRET is not configured');
-                }
-                const decoded = jwt.verify(token, process.env.JWT_SECRET);
-                socket.userId = decoded.id;
-                socket.facultyId = decoded.userId || decoded.faculty_id;
-            } catch (err) {
-                // console.log('Socket auth failed:', err.message);
-            }
+    // Every socket must carry a live session. The browser sends the httpOnly
+    // auth cookie with the handshake; non-browser clients may pass auth.token.
+    io.use(async (socket, next) => {
+        try {
+            const cookieToken = (socket.handshake.headers.cookie || '')
+                .split(';')
+                .map((part) => part.trim())
+                .find((part) => part.startsWith(`${authCookieName}=`))
+                ?.slice(authCookieName.length + 1);
+            const token = cookieToken ? decodeURIComponent(cookieToken) : socket.handshake.auth?.token;
+            const { user } = await resolveSession(token);
+            socket.user = user;
+            next();
+        } catch {
+            next(new Error('Authentication required'));
         }
-        next();
     });
 
-    /**
-     * Normalize Academic Year format (e.g. "2024-2025" -> "2024-25")
-     * This ensures consistency between frontend and backend room names
-     */
-
-
     io.on('connection', (socket) => {
-        // console.log(`Socket connected: ${socket.id}`);
-
-        // Join APAR room for specific faculty/academic year
-        socket.on('join_apar_room', async ({ faculty_id, ay }) => {
-            const resolvedFacultyId = await resolveToReadableId(faculty_id);
-            const normalizedAy = normalizeAy(ay);
-            const roomName = `apar-${resolvedFacultyId}-${normalizedAy}`;
-            socket.join(roomName);
-            // console.log(`Socket ${socket.id} joined APAR room: ${roomName}`);
-
-            socket.emit('room_joined', { roomName, faculty_id: resolvedFacultyId, ay: normalizedAy });
+        // Join APAR room for specific faculty/academic year - only for records
+        // the caller is allowed to read.
+        socket.on('join_apar_room', async ({ faculty_id, ay } = {}) => {
+            try {
+                if (typeof faculty_id !== 'string' || typeof ay !== 'string') return;
+                const resolvedFacultyId = await resolveToReadableId(faculty_id);
+                await assertFacultyAccess(socket.user, resolvedFacultyId);
+                const normalizedAy = normalizeAy(ay);
+                const roomName = `apar-${resolvedFacultyId}-${normalizedAy}`;
+                socket.join(roomName);
+                socket.emit('room_joined', { roomName, faculty_id: resolvedFacultyId, ay: normalizedAy });
+            } catch {
+                socket.emit('room_denied', { faculty_id });
+            }
         });
 
         // Leave APAR room
-        socket.on('leave_apar_room', async ({ faculty_id, ay }) => {
+        socket.on('leave_apar_room', async ({ faculty_id, ay } = {}) => {
+            if (typeof faculty_id !== 'string' || typeof ay !== 'string') return;
             const resolvedFacultyId = await resolveToReadableId(faculty_id);
-            const normalizedAy = normalizeAy(ay);
-            const roomName = `apar-${resolvedFacultyId}-${normalizedAy}`;
-            socket.leave(roomName);
-            // console.log(`Socket ${socket.id} left room: ${roomName}`);
+            socket.leave(`apar-${resolvedFacultyId}-${normalizeAy(ay)}`);
         });
 
-        // Join IQAC admin monitoring room for a given AY (optional feature)
-        socket.on('join_iqac_admin_room', ({ ay }) => {
+        // IQAC monitoring room: IQAC Head / HOD only
+        socket.on('join_iqac_admin_room', ({ ay } = {}) => {
+            if (typeof ay !== 'string' || !hasAnyRole(socket.user, [ROLES.IQAC_HEAD, ROLES.DEPARTMENT_HOD])) return;
             const normalizedAy = normalizeAy(ay);
             const roomName = `iqac-admin-${normalizedAy}`;
             socket.join(roomName);
-            // console.log(`Socket ${socket.id} joined IQAC monitoring room: ${roomName}`);
             socket.emit('room_joined', { roomName, ay: normalizedAy });
         });
 
-        // Join Personal Notification Room
-        socket.on('join_notifications', async ({ userId, role }) => {
-            if (userId) {
-                // Resolve to readable ID if it looks like a Mongo ID
-                let resolvedId = userId;
-                if (/^[0-9a-fA-F]{24}$/.test(userId)) {
-                    try {
-                        const user = await User.findById(userId);
-                        if (user && user.user_id) resolvedId = user.user_id;
-                        else {
-                            const faculty = await Faculty.findById(userId);
-                            if (faculty && faculty.faculty_id) resolvedId = faculty.faculty_id;
-                        }
-                        console.log(`[SOCKET] Resolved ${userId} -> ${resolvedId}`);
-                    } catch (e) {
-                        console.error("Socket ID resolution error:", e);
-                    }
-                }
+        // Notification rooms are derived from the session, never from what the
+        // client claims to be (the payload is ignored).
+        socket.on('join_notifications', () => {
+            const userId = socket.user.userId || socket.user.id;
+            socket.join(`user-${userId}`);
 
-                const roomName = `user-${resolvedId}`;
-                socket.join(roomName);
-                console.log(`User ${resolvedId} joined notification room: ${roomName}`);
-            }
-
-            const normalizedRole = role ? role.toLowerCase() : '';
-
-            if (normalizedRole.includes('iqac') || normalizedRole.includes('dean')) {
-                socket.join('IQAC_HEAD');
-                console.log(`IQAC Head joined role notification room`);
-            }
-
-            if (normalizedRole.includes('hod')) {
-                socket.join('HOD');
-                console.log(`Department HOD joined role notification room`);
-            }
-        });
-
-        socket.on('disconnect', () => {
-            console.log(`Socket disconnected: ${socket.id}`);
+            if (hasAnyRole(socket.user, [ROLES.IQAC_HEAD])) socket.join('IQAC_HEAD');
+            if (hasAnyRole(socket.user, [ROLES.DEPARTMENT_HOD])) socket.join('HOD');
         });
     });
 

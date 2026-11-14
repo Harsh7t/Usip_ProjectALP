@@ -1,8 +1,6 @@
 import { doubleCsrf } from 'csrf-csrf';
 import { ApiError } from '../utils/api-error.js';
-import { authCookieName } from '../utils/jwt.js';
-
-const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
+import { authCookieName, secureCookies } from '../utils/jwt.js';
 
 const getSecret = () => {
   const secret = process.env.CSRF_SECRET || process.env.JWT_SECRET;
@@ -15,11 +13,11 @@ const getSecret = () => {
 const { doubleCsrfProtection, generateCsrfToken } = doubleCsrf({
   getSecret,
   getSessionIdentifier: (req) => req.cookies?.[authCookieName] || 'anonymous',
-  cookieName: isProduction ? '__Host-dtu.csrf-token' : 'dtu.csrf-token',
+  cookieName: secureCookies ? '__Host-dtu.csrf-token' : 'dtu.csrf-token',
   cookieOptions: {
     httpOnly: true,
-    sameSite: isProduction ? 'None' : 'Lax',
-    secure: isProduction,
+    sameSite: secureCookies ? 'None' : 'Lax',
+    secure: secureCookies,
     path: '/'
   },
   size: 64,

@@ -94,3 +94,36 @@ export const buildListFormsQuery = async (user, ay) => {
   query.faculty_id = currentFacultyId;
   return query;
 };
+
+// Writes to an APAR form (save / submit / delete) are only ever valid on the
+// caller's own record. Read access for officers is assertFacultyAccess.
+export const assertOwnRecord = (user, facultyId) => {
+  const target = normalizeId(facultyId)?.toLowerCase();
+  const own = [user?.userId, user?.id].filter(Boolean).map((v) => String(v).trim().toLowerCase());
+  if (!target || !own.includes(target)) {
+    throw new ApiError(403, 'You can only modify your own APAR form');
+  }
+};
+
+// Reporting / reviewing decisions: caller must be logged in with that role, be
+// assigned to the faculty member, and not be assessing themselves.
+export const assertAssignedOfficer = async (user, facultyId, type) => {
+  const target = normalizeId(facultyId)?.toLowerCase();
+  if (!target) {
+    throw new ApiError(400, 'Faculty ID is required');
+  }
+
+  const expectedRole = type === 'reviewing' ? ROLES.REVIEWING_OFFICER : ROLES.REPORTING_OFFICER;
+  if (normalizeRoleValue(user?.role) !== expectedRole) {
+    throw new ApiError(403, `Only a ${expectedRole} can perform this action`);
+  }
+
+  if (target === getCurrentFacultyId(user)?.toLowerCase()) {
+    throw new ApiError(403, 'You cannot assess your own APAR');
+  }
+
+  const assigned = await getOfficerAccessQuery(user, type);
+  if (!assigned.includes(target)) {
+    throw new ApiError(403, 'This faculty member is not assigned to you');
+  }
+};

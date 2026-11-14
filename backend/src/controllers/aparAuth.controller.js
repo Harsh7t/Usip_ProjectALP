@@ -2,7 +2,7 @@ import { asyncHandler } from '../utils/async-handler.js';
 import { ApiError } from '../utils/api-error.js';
 import { ApiResponse } from '../utils/api-response.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
-import { authCookieName, signAccessToken } from '../utils/jwt.js';
+import { authCookieName, secureCookies, signAccessToken } from '../utils/jwt.js';
 import {
   createUser,
   clearFailedLogins,
@@ -29,8 +29,8 @@ const MAX_FAILED_LOGIN_ATTEMPTS = Number(process.env.MAX_FAILED_LOGIN_ATTEMPTS |
 const LOGIN_LOCKOUT_MS = Number(process.env.LOGIN_LOCKOUT_MS || 15 * 60 * 1000);
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  sameSite: isProduction ? 'None' : 'Lax',
-  secure: isProduction,
+  sameSite: secureCookies ? 'None' : 'Lax',
+  secure: secureCookies,
   path: '/'
 };
 

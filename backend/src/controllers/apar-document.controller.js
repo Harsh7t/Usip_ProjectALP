@@ -7,6 +7,10 @@ import { discardTemporaryDocument, getTemporaryDocument, recordPendingTemporaryD
 import { AparForm } from '../models/aparForm.model.js';
 import { FacultyProfile } from '../models/facultyProfile.model.js';
 import { resolveToReadableId } from '../utils/apar-helpers.js';
+import { getCurrentFacultyId, getOfficerAccessQuery } from '../utils/apar-access.js';
+
+const escapeRegex = (value) => String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const safeFacultySegment = (value) => String(value).replace(/[^a-zA-Z0-9-]/g, '_');
 
 const clearDocumentReference = (value, documentPath) => {
     if (Array.isArray(value)) return value.map(item => clearDocumentReference(item, documentPath));
@@ -27,6 +31,42 @@ const containsDocumentPath = (value, documentPath) => {
     if (Array.isArray(value)) return value.some(item => containsDocumentPath(item, documentPath));
     if (value && typeof value === 'object') return Object.values(value).some(item => containsDocumentPath(item, documentPath));
     return false;
+};
+
+// A stored document may be read by: IQAC/Dean (same rule as assertFacultyAccess),
+// the faculty member it belongs to, and that member's reporting/reviewing
+// officers. Ownership is established by the path being referenced from an APAR
+// form or profile the caller can access. Avatars are visible to any session.
+const assertDocumentAccess = async (user, objectPath) => {
+    if (objectPath.startsWith('profilepicture/')) return;
+
+    const role = String(user?.role || '').toLowerCase();
+    if (role.includes('iqac') || role.includes('dean')) return;
+
+    const selfId = await resolveToReadableId(getCurrentFacultyId(user));
+
+    // Direct uploads embed the uploader's ID in the path, so the owner can
+    // preview a file before the entry that references it is saved.
+    if (/^(part3|optionaldocuments)\//.test(objectPath)
+        && selfId && objectPath.split('/').includes(safeFacultySegment(selfId))) {
+        return;
+    }
+
+    const ids = [
+        selfId,
+        ...await getOfficerAccessQuery(user, 'reporting'),
+        ...await getOfficerAccessQuery(user, 'reviewing')
+    ].filter(Boolean);
+    const idQuery = { $in: ids.map((id) => new RegExp(`^${escapeRegex(id)}$`, 'i')) };
+
+    const [forms, profiles] = await Promise.all([
+        AparForm.find({ faculty_id: idQuery }).lean(),
+        FacultyProfile.find({ faculty_id: idQuery }).lean()
+    ]);
+
+    if (![...forms, ...profiles].some((doc) => containsDocumentPath(doc, objectPath))) {
+        throw new ApiError(403, 'You do not have permission to access this document');
+    }
 };
 
 export const uploadTemporaryDocument = asyncHandler(async (req, res) => {
@@ -56,13 +96,13 @@ export const uploadDirectMinioDocument = asyncHandler(async (req, res) => {
     let academicYear = req.body.ay || req.body.academic_year || req.query.ay || req.user?.academicYear || 'unknown_ay';
     
     const safeAy = String(academicYear).replace(/[^a-zA-Z0-9-]/g, '_');
-    const safeFac = String(facultyId).replace(/[^a-zA-Z0-9-]/g, '_');
+    const safeFac = safeFacultySegment(facultyId);
     const basename = path.basename(file.originalname, path.extname(file.originalname)).replace(/[^a-zA-Z0-9.-]/g, '_');
     const safeName = `${basename}-${Date.now()}${path.extname(file.originalname)}`;
     
-    let folder = req.body.folder || `optionaldocuments/${safeAy}`;
-    // Strip trailing slashes to avoid double slashes
-    folder = folder.replace(/\/+$/, '');
+    // The client may only choose between the two known folders; anything else
+    // would let a user write into arbitrary bucket prefixes.
+    const folder = req.body.folder === 'part3' ? 'part3' : `optionaldocuments/${safeAy}`;
     
     const minioPath = `${folder}/${safeFac}/${safeName}`;
     
@@ -143,6 +183,7 @@ export const deleteSavedDocument = asyncHandler(async (req, res) => {
 export const streamDocument = asyncHandler(async (req, res) => {
     const objectPath = String(req.query.path || '');
     if (!isAparObjectPath(objectPath)) throw new ApiError(400, 'Invalid document path');
+    await assertDocumentAccess(req.user, objectPath);
 
     const stream = await getObject(objectPath);
     const extension = path.extname(objectPath).toLowerCase();
@@ -154,7 +195,9 @@ export const streamDocument = asyncHandler(async (req, res) => {
         '.webp': 'image/webp'
     };
     res.setHeader('Content-Type', contentTypes[extension] || 'application/octet-stream');
-    res.setHeader('Content-Disposition', `inline; filename="${path.basename(objectPath)}"`);
+    res.setHeader('Content-Disposition', `inline; filename="${path.basename(objectPath).replace(/[^a-zA-Z0-9._ -]/g, '_')}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
     stream.on('error', (error) => res.destroy(error));
     stream.pipe(res);
 });

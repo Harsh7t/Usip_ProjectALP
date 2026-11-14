@@ -13,6 +13,9 @@ import { DepartmentResource } from "../models/departmentResource.model.js";
 import { Faculty } from "../models/faculty.model.js";
 import { Student } from "../models/student.model.js";
 import { StudentActivity } from "../models/studentActivity.model.js";
+import { assertFacultyAccess } from "../utils/apar-access.js";
+import { hasAnyRole } from "../middlewares/auth.middleware.js";
+import { ROLES } from "../config/roles.js";
 
 /**
  * Check for duplicate entries before adding to APAR form
@@ -25,6 +28,19 @@ const checkDuplicate = asyncHandler(async (req, res) => {
 
     if (!entity_type || !faculty_id || !ay || !data) {
         throw new ApiError(400, "Missing required fields for duplicate check");
+    }
+
+    // Strings only: an object here ({"$ne": null}) would be passed straight
+    // into the Mongo query and match other people's records.
+    if (typeof entity_type !== 'string' || typeof faculty_id !== 'string' || typeof ay !== 'string'
+        || typeof data !== 'object' || Array.isArray(data)) {
+        throw new ApiError(400, "Invalid duplicate check payload");
+    }
+
+    // IQAC Head / HOD check on behalf of the faculty they are entering data for;
+    // everyone else may only check records they can already access.
+    if (!hasAnyRole(req.user, [ROLES.IQAC_HEAD, ROLES.DEPARTMENT_HOD])) {
+        await assertFacultyAccess(req.user, faculty_id);
     }
 
     // Normalize helper (trim, lowercase)
@@ -129,7 +145,7 @@ const checkDuplicate = asyncHandler(async (req, res) => {
         }
     };
 
-    const strategy = strategies[entity_type];
+    const strategy = Object.hasOwn(strategies, entity_type) ? strategies[entity_type] : null;
     if (!strategy) {
         return res.status(200).json(
             new ApiResponse(200, { isDuplicate: false }, "No duplicate check strategy for this entity type")

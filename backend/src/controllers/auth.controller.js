@@ -1,8 +1,9 @@
+import crypto from 'node:crypto';
 import { asyncHandler } from '../utils/async-handler.js';
 import { ApiError } from '../utils/api-error.js';
 import { ApiResponse } from '../utils/api-response.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
-import { authCookieName, signAccessToken } from '../utils/jwt.js';
+import { authCookieName, secureCookies, signAccessToken } from '../utils/jwt.js';
 import {
   createUser,
   clearFailedLogins,
@@ -28,8 +29,8 @@ const MAX_FAILED_LOGIN_ATTEMPTS = Number(process.env.MAX_FAILED_LOGIN_ATTEMPTS |
 const LOGIN_LOCKOUT_MS = Number(process.env.LOGIN_LOCKOUT_MS || 15 * 60 * 1000);
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  sameSite: isProduction ? 'None' : 'Lax',
-  secure: isProduction,
+  sameSite: secureCookies ? 'None' : 'Lax',
+  secure: secureCookies,
   path: '/'
 };
 
@@ -111,7 +112,11 @@ export const registerUser = asyncHandler(async (req, res) => {
   const provisionToken = req.headers['x-provision-token'];
   const expectedToken = process.env.ADMIN_PROVISION_TOKEN;
 
-  if (!expectedToken || provisionToken !== expectedToken) {
+  const tokenMatches = Boolean(expectedToken) && typeof provisionToken === 'string'
+    && provisionToken.length === expectedToken.length
+    && crypto.timingSafeEqual(Buffer.from(provisionToken), Buffer.from(expectedToken));
+
+  if (!tokenMatches) {
     throw new ApiError(403, 'User provisioning is not allowed');
   }
 

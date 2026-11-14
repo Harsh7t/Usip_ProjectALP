@@ -1,10 +1,11 @@
 import multer from "multer"
+import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    const dest = path.join(process.cwd(), 'public', 'temp')
+    const dest = path.join(process.cwd(), 'storage', 'temp', 'uploads')
     try {
       if (!fs.existsSync(dest)) {
         fs.mkdirSync(dest, { recursive: true })
@@ -16,19 +17,19 @@ const storage = multer.diskStorage({
     cb(null, dest)
   },
   filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9)
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname))
+    cb(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`)
   }
 })
 
 export const upload = multer({
   storage,
   limits: {
-    fileSize: 10 * 1024 * 1024 // 10MB limit
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+    files: 10
   },
   fileFilter: function (req, file, cb) {
     const allowedTypes = /jpeg|jpg|png|gif|pdf|doc|docx|xls|xlsx|ppt|pptx/
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase())
+    const extname = /^\.(jpeg|jpg|png|gif|pdf|doc|docx|xls|xlsx|ppt|pptx)$/.test(path.extname(file.originalname).toLowerCase())
     const mimetype = allowedTypes.test(file.mimetype)
 
     if (mimetype && extname) {

@@ -43,6 +43,14 @@ const getData = asyncHandler(async (req, res) => {
         response = await get(level);
     }
 
+    // Outside the IQAC portal this list only feeds dropdowns in the APAR form,
+    // so it carries identifiers and names - no email, phone or date of birth.
+    if (role !== 'IQAC Head' && role !== 'Department HOD') {
+        response = response.map(({ student_id, name, enrollment_no, department_id, programme_id, level: studentLevel }) => (
+            { student_id, name, enrollment_no, department_id, programme_id, level: studentLevel }
+        ));
+    }
+
     res.status(200)
         .json(
             new ApiResponse(200, response, "data sent successfully !")

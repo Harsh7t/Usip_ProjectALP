@@ -2,7 +2,7 @@ import { asyncHandler } from "../utils/async-handler.js";
 import { ApiError } from "../utils/api-error.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { resolveToReadableId } from "../utils/apar-helpers.js";
-import { assertFacultyAccess, buildListFormsQuery } from "../utils/apar-access.js";
+import { assertFacultyAccess, assertOwnRecord, assertAssignedOfficer, buildListFormsQuery } from "../utils/apar-access.js";
 import { normalizeRoleValue, ROLES as APAR_ROLES } from "../config/aparRoles.js";
 import { AparForm } from "../models/aparForm.model.js";
 import { findUsersByOfficerMapping } from "../data-access/users.data-access.js";
@@ -382,7 +382,7 @@ const syncIqacToAparForm = async (form, faculty_id, ay) => {
     };
 
     // Create case-insensitive ID query
-    const idQuery = { $regex: new RegExp(`^${faculty_id}$`, 'i') };
+    const idQuery = { $regex: new RegExp(`^${escapeRegex(faculty_id)}$`, 'i') };
 
     try {
         // 1. Journals
@@ -554,7 +554,7 @@ const getForm = asyncHandler(async (req, res) => {
         // Fetch user/faculty details for auto-population (needed for creation)
         const legacyFaculty = await Faculty.findOne({ faculty_id });
         const userProfile = await User.findOne({ user_id: faculty_id });
-        const actualProfile = await FacultyProfile.findOne({ faculty_id: new RegExp(`^${faculty_id}$`, 'i') }).lean();
+        const actualProfile = await FacultyProfile.findOne({ faculty_id: new RegExp(`^${escapeRegex(faculty_id)}$`, 'i') }).lean();
         
         let facultyProfile = legacyFaculty ? legacyFaculty.toObject() : {};
         if (actualProfile) {
@@ -668,7 +668,7 @@ const getForm = asyncHandler(async (req, res) => {
 
     // Inject educational qualifications from profile if viewing
     if (form) {
-        const facProfile = await FacultyProfile.findOne({ faculty_id: new RegExp(`^${faculty_id}$`, 'i') }).lean();
+        const facProfile = await FacultyProfile.findOne({ faculty_id: new RegExp(`^${escapeRegex(faculty_id)}$`, 'i') }).lean();
         if (facProfile && facProfile.educational_qualifications) {
             formObj.profileQualifications = facProfile.educational_qualifications;
         }
@@ -765,7 +765,7 @@ const DELETE_ALLOWED_STATUSES = new Set([
 const deleteForm = asyncHandler(async (req, res) => {
     let faculty_id = req.query.faculty_id || req.body?.faculty_id || req.user?.userId || req.user?.faculty_id || req.user?.id;
     faculty_id = await resolveToReadableId(faculty_id);
-    await assertFacultyAccess(req.user, faculty_id);
+    assertOwnRecord(req.user, faculty_id);
 
     let ay = req.query.ay || req.body?.ay || req.user?.academicYear;
     if (ay) ay = normalizeAY(ay);
@@ -981,7 +981,7 @@ const saveForm = asyncHandler(async (req, res) => {
     let formData = req.body.formData;
     let faculty_id = req.body.faculty_id || req.user?.userId || req.user?.faculty_id || req.user?.id;
     faculty_id = await resolveToReadableId(faculty_id);
-    await assertFacultyAccess(req.user, faculty_id);
+    assertOwnRecord(req.user, faculty_id);
 
     if (!faculty_id) {
         throw new ApiError(400, "Faculty ID is required. Please sign in again.");
@@ -1142,7 +1142,7 @@ const submitForm = asyncHandler(async (req, res) => {
     let formData = req.body.formData;
     let faculty_id = req.body.faculty_id || req.user?.userId || req.user?.faculty_id || req.user?.id;
     faculty_id = await resolveToReadableId(faculty_id);
-    await assertFacultyAccess(req.user, faculty_id);
+    assertOwnRecord(req.user, faculty_id);
 
     if (!faculty_id) throw new ApiError(400, "Faculty ID is required");
     if (!ay) throw new ApiError(400, "Academic Year (Ay) is required");
@@ -1278,7 +1278,7 @@ const saveToMonthly = asyncHandler(async (req, res) => {
     if (ay) ay = normalizeAY(ay);
     let faculty_id = req.body.faculty_id || req.user?.userId || req.user?.faculty_id || req.user?.id;
     faculty_id = await resolveToReadableId(faculty_id);
-    await assertFacultyAccess(req.user, faculty_id);
+    assertOwnRecord(req.user, faculty_id);
 
     if (!faculty_id) throw new ApiError(400, "Faculty ID is required");
     if (!ay) throw new ApiError(400, "Academic Year (Ay) is required");
@@ -1980,7 +1980,7 @@ const submitReportingAssessment = asyncHandler(async (req, res) => {
     const reportingKey = req.user?.userId || req.user?.faculty_id || req.user?.id;
 
     const { faculty_id, ay, assessment, status } = req.body;
-    await assertFacultyAccess(req.user, faculty_id);
+    await assertAssignedOfficer(req.user, faculty_id, 'reporting');
     const isQuery = Boolean(status && status.includes('Query'));
     const allowedStatuses = new Set(['Forwarded by Reporting officer', 'Query Raised by Reporting officer']);
     if (!allowedStatuses.has(status)) {
@@ -2028,7 +2028,7 @@ const submitReportingAssessment = asyncHandler(async (req, res) => {
     };
 
     const form = await AparForm.findOneAndUpdate(
-        { faculty_id, ay },
+        { faculty_id, ay, status: { $in: ['Submitted', 'Query Raised', 'Query Raised by Reviewing officer'] } },
         {
             $set: updateFields,
             $push: { history: historyEvent }
@@ -2037,7 +2037,7 @@ const submitReportingAssessment = asyncHandler(async (req, res) => {
     );
 
     if (!form) {
-        throw new ApiError(404, "APAR Form not found for the given Faculty ID and Academic Year");
+        throw new ApiError(404, "No APAR form awaiting reporting review for the given Faculty ID and Academic Year");
     }
 
     // Sync with Faculty model using the stored form data
@@ -2146,7 +2146,7 @@ const getPendingReviewing = asyncHandler(async (req, res) => {
 const submitReviewingRemarks = asyncHandler(async (req, res) => {
     // Extract query_comment from request body
     const { faculty_id, ay, remarks, status, query_comment } = req.body;
-    await assertFacultyAccess(req.user, faculty_id);
+    await assertAssignedOfficer(req.user, faculty_id, 'reviewing');
     const finalStatus = status || "Accepted by Reviewing officer";
     const allowedStatuses = new Set(['Accepted by Reviewing officer', 'Query Raised by Reviewing officer']);
     if (!allowedStatuses.has(finalStatus)) {
@@ -2180,13 +2180,17 @@ const submitReviewingRemarks = asyncHandler(async (req, res) => {
     };
 
     const form = await AparForm.findOneAndUpdate(
-        { faculty_id, ay },
+        { faculty_id, ay, status: 'Forwarded by Reporting officer' },
         {
             $set: updateData,
             $push: { history: historyEvent }
         },
         { new: true }
     );
+
+    if (!form) {
+        throw new ApiError(404, "No APAR form awaiting reviewing action for the given Faculty ID and Academic Year");
+    }
 
     if (form) {
         // Sync with Faculty model

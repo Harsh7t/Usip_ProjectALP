@@ -16,6 +16,19 @@ const normalizeId = (value) => {
   return text || null;
 };
 
+// An HOD acts for one department only: they need one assigned, and anything
+// they submit must belong to it.
+const assertHodDepartment = (user, departmentId) => {
+  if (user?.role !== 'Department HOD') return;
+  if (!user.departmentId) {
+    throw new ApiError(403, 'No department is assigned to your account');
+  }
+  if (departmentId !== undefined && departmentId !== null && departmentId !== ''
+    && String(departmentId).trim() !== String(user.departmentId).trim()) {
+    throw new ApiError(403, 'You can only submit entries for your own department');
+  }
+};
+
 const parsePayload = (body = {}) => {
   if (body.payload) {
     if (typeof body.payload === 'string') {
@@ -235,7 +248,10 @@ export const createIqacApproval = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'Only IQAC Head or Department HOD can request faculty approval');
   }
 
-  const payloadWithFiles = await attachUploadedFiles(parsePayload(req.body), req.files || []);
+  const payload = parsePayload(req.body);
+  assertHodDepartment(req.user, payload?.department_id);
+
+  const payloadWithFiles = await attachUploadedFiles(payload, req.files || []);
   const facultyIds = extractFacultyIdsFromPayload(payloadWithFiles);
 
   if (facultyIds.length === 0) {
@@ -288,6 +304,8 @@ export const getCreatedIqacApprovals = asyncHandler(async (req, res) => {
   if (!APPROVAL_CREATOR_ROLES.has(req.user?.role)) {
     throw new ApiError(403, 'Only IQAC Head or Department HOD can view submitted approval requests');
   }
+
+  assertHodDepartment(req.user);
 
   const query = {};
   if (req.user.role === 'Department HOD') {
@@ -344,7 +362,12 @@ export const decideIqacApproval = asyncHandler(async (req, res) => {
   entry.acted_at = new Date();
 
   if (normalizedAction === 'approve' && corrected) {
-    approval.payload = corrected;
+    // A faculty correction may fix details, not move the entry to another
+    // department: the department always stays what the creator submitted.
+    const pinned = { ...corrected };
+    if (approval.payload?.department_id === undefined) delete pinned.department_id;
+    else pinned.department_id = approval.payload.department_id;
+    approval.payload = pinned;
     approval.title = getRecordTitle(corrected);
     if (!entry.comment) {
       entry.comment = 'Accepted with faculty corrections';

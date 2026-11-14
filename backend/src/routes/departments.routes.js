@@ -1,23 +1,24 @@
 import { Router } from "express"
 import { enterData, getData, updateData, deleteData, getById, getDepartmentList } from "../controllers/departments.controller.js"
-import { upload } from "../middlewares/multer.middleware.js";
-import { authenticate } from '../middlewares/auth.middleware.js';
+import { authenticate, requireRoles } from '../middlewares/auth.middleware.js';
+import { ROLES } from '../config/roles.js';
 
 const router = Router()
+const adminOnly = requireRoles(ROLES.IQAC_HEAD)
 
-router.route("/set").post(enterData)
+// Every department route needs a session; writes are IQAC Head only.
+router.use(authenticate)
+
+router.route("/set").post(adminOnly, enterData)
 
 router.route("/get").get(getData)
 
-router.route("/list").get(authenticate, getDepartmentList)
+router.route("/list").get(getDepartmentList)
 
-router.route("/update/:id").put(updateData)
+router.route("/update/:id").put(adminOnly, updateData)
 
-router.route("/delete/:id").delete(deleteData)
+router.route("/delete/:id").delete(adminOnly, deleteData)
 
 router.route("/get/:id").get(getById)
-
-//if any multer file there then, do it like this
-//router.route("/set").post(upload.single("doc"),enterData)
 
 export default router

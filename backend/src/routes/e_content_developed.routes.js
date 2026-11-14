@@ -1,15 +1,16 @@
 import { Router } from "express"
+import { enforceOwnDepartment } from "../middlewares/record-scope.middleware.js"
 import { enterData, getData, updateData, deleteData, getById } from "../controllers/e_content_developed.controller.js"
 import { upload } from "../middlewares/multer.middleware.js"
 
 const router = Router()
 
-router.route("/set").post(enterData)
+router.route("/set").post(enforceOwnDepartment, enterData)
 
 router.route("/get").get(getData)
 
 
-router.route("/update/:id").put(upload.single("doc"), updateData)
+router.route("/update/:id").put(upload.single("doc"), enforceOwnDepartment, updateData)
 
 router.route("/delete/:id").delete(deleteData)
 

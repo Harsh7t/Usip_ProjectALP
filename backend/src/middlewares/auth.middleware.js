@@ -18,47 +18,65 @@ const extractToken = (req) => {
   return null;
 };
 
+// Single source of truth for "is this token a live session": used by the HTTP
+// middleware below and by the Socket.IO handshake.
+export const resolveSession = async (token) => {
+  if (!token) {
+    throw new ApiError(401, 'Authentication required');
+  }
+
+  const decoded = verifyAccessToken(token);
+  const user = await findUserById(decoded.sub);
+
+  if (!user || !user.sessionToken || user.sessionToken !== token) {
+    throw new ApiError(401, 'Session is no longer valid');
+  }
+
+  if (!user.sessionExpiresAt || new Date(user.sessionExpiresAt).getTime() <= Date.now()) {
+    throw new ApiError(401, 'Session has expired');
+  }
+
+  const roleFromToken = normalizeRoleValue(decoded.role) ?? decoded.role ?? null;
+
+  return {
+    decoded,
+    user: {
+      id: user.id,
+      sub: decoded.sub,
+      userId: user.userId,
+      email: user.email,
+      role: roleFromToken || (normalizeRoleValue(user.role) ?? user.role),
+      systemRole: normalizeRoleValue(user.role) ?? user.role,
+      aparRole: user.aparRole ?? null,
+      academicYear: decoded.academicYear ?? null,
+      departmentId: user.departmentId ?? null
+    }
+  };
+};
+
 export const authenticate = async (req, res, next) => {
   try {
-    const token = extractToken(req);
-    if (!token) {
-      throw new ApiError(401, 'Authentication required');
-    }
-
-    const decoded = verifyAccessToken(token);
-
-    let user = await findUserById(decoded.sub);
-    const roleFromToken = normalizeRoleValue(decoded.role) ?? decoded.role ?? null;
-
-    if (user) {
-      if (!user.sessionToken || user.sessionToken !== token) {
-        throw new ApiError(401, 'Session is no longer valid');
-      }
-
-      if (!user.sessionExpiresAt || new Date(user.sessionExpiresAt).getTime() <= Date.now()) {
-        throw new ApiError(401, 'Session has expired');
-      }
-
-      req.user = {
-        id: user.id,
-        sub: decoded.sub,
-        userId: user.userId,
-        email: user.email,
-        role: roleFromToken || (normalizeRoleValue(user.role) ?? user.role),
-        systemRole: normalizeRoleValue(user.role) ?? user.role,
-        aparRole: user.aparRole ?? null,
-        academicYear: decoded.academicYear ?? null,
-        departmentId: user.departmentId ?? null
-      };
-      req.authTokenPayload = decoded;
-      return next();
-    }
-
-    throw new ApiError(401, 'Session is no longer valid');
+    const { user, decoded } = await resolveSession(extractToken(req));
+    req.user = user;
+    req.authTokenPayload = decoded;
+    return next();
   } catch (error) {
     next(error);
   }
 };
+
+// True when the user's active role or underlying system role is one of `roles`.
+export const hasAnyRole = (user, roles) => {
+  const active = normalizeRoleValue(user?.role) ?? user?.role;
+  const system = normalizeRoleValue(user?.systemRole) ?? user?.systemRole;
+  return roles.includes(active) || roles.includes(system);
+};
+
+export const requireRoles = (...roles) => (req, res, next) => (
+  hasAnyRole(req.user, roles)
+    ? next()
+    : next(new ApiError(403, 'You do not have permission to perform this action'))
+);
 
 export const createRouteGuard = (basePath) => {
   return (req, res, next) => {

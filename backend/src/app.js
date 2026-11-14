@@ -8,6 +8,7 @@ import { authenticate, createRouteGuard } from './middlewares/auth.middleware.js
 import { requireIqacRole } from './middlewares/iqac-role.middleware.js'
 import { csrfProtection, getCsrfToken } from './middlewares/csrf.middleware.js'
 import { authRateLimiter, globalRateLimiter } from './middlewares/rate-limit.middleware.js'
+import { createRecordScopeGuard } from './middlewares/record-scope.middleware.js'
 
 const app = express()
 //const upload = multer()
@@ -35,7 +36,17 @@ app.use(express.urlencoded({
 
 //app.use(upload.any())
 
-app.use(express.static('public'))
+// Nothing under public/ is served anonymously: uploaded files are confidential.
+// Locally stored uploads are only readable with a valid session.
+app.use('/uploads', authenticate, express.static('public/uploads', {
+    index: false,
+    dotfiles: 'deny',
+    setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff')
+        res.setHeader('Content-Disposition', 'attachment')
+        res.setHeader('Cache-Control', 'private, no-store')
+    }
+}))
 
 const rawOrigins = process.env.ORIGIN ? process.env.ORIGIN.split(',').map((value) => value.trim()).filter(Boolean) : []
 const allowedOrigins = rawOrigins.length > 0 ? rawOrigins : undefined
@@ -47,7 +58,9 @@ app.use(cors({
             return
         }
 
-        if (!allowedOrigins || allowedOrigins.includes(origin)) {
+        // With ORIGIN unset, only development accepts arbitrary origins. In
+        // production an unset ORIGIN must not mean "everyone, with cookies".
+        if (allowedOrigins ? allowedOrigins.includes(origin) : !isProduction) {
             callback(null, true)
             return
         }
@@ -60,8 +73,8 @@ app.use(cors({
 app.use(cookieParser())
 
 app.get('/api/v1/csrf-token', getCsrfToken)
-app.use('/api/v1/upload', uploadRoutes)
 app.use(csrfProtection)
+app.use('/api/v1/upload', uploadRoutes)
 
 // Global Middleware: Normalize Academic Year (AY) formats
 // Ensures '2026-2027' becomes '2026-27' across all IQAC and APAR endpoints.
@@ -156,11 +169,21 @@ app.use('/api/v1/apar/profile', authenticate, aparProfileRoutes)
 
 const registerProtectedRoute = (path, router) => {
     // console.log(`[app] registering protected route: ${path}`)
-    app.use(path, authenticate, createRouteGuard(path), router)
+    app.use(path, authenticate, createRouteGuard(path), createRecordScopeGuard(path), router)
 }
 
-app.use('/api/v1/auth/login', authRateLimiter)
-app.use('/api/v1/apar/auth/login', authRateLimiter)
+// Everything that accepts credentials or reveals whether an account exists.
+for (const path of [
+    '/api/v1/auth/login',
+    '/api/v1/auth/register',
+    '/api/v1/auth/allowed-roles',
+    '/api/v1/auth/change-password',
+    '/api/v1/apar/auth/login',
+    '/api/v1/apar/auth/allowed-roles',
+    '/api/v1/apar/auth/change-password'
+]) {
+    app.use(path, authRateLimiter)
+}
 app.use('/api/v1/auth', authRoutes)
 app.use('/api/v1/feedback', authenticate, requireIqacRole, feedbackRoutes)
 app.use('/api/v1/apar/auth', aparAuthRoutes)
@@ -171,7 +194,8 @@ app.use('/api/v1/dashboard', authenticate, requireIqacRole, dashboardRoutes)
 // legacy APAR endpoints (compatibility with older frontends)
 // app.use('/', authenticate, legacyAparRoutes)
 
-// Departments GET endpoint is public (needed for dropdowns in APAR forms)
+// Departments: any logged-in user can read (dropdowns); writes are IQAC Head only.
+// Authentication and the role check live in the router.
 app.use('/api/v1/departments', departmentRoutes)
 registerProtectedRoute("/api/v1/programmes", programmesRoutes)
 registerProtectedRoute("/api/v1/faculty", facultyRoutes)
