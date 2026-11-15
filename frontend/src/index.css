@@ -4,6 +4,9 @@
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
+/* short laptop screens: lets the landing page keep everything above the fold */
+@custom-variant short (@media (max-height: 760px));
+
 :root {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
