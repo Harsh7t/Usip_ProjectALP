@@ -236,14 +236,14 @@ export default function LandingPage() {
       <div className="absolute -bottom-32 left-1/2 w-96 h-96 bg-cyan-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-float" />
 
       {/* Header + portal cards fill exactly one screen; only the footer sits below the fold */}
-      <main className="relative z-10 w-full max-w-7xl min-h-svh flex flex-col justify-center px-4 sm:px-6 py-4 sm:py-6">
+      <main className="relative z-10 w-full max-w-7xl min-h-svh flex flex-col justify-center lg:justify-start lg:pt-[3svh] px-4 sm:px-6 py-4 sm:py-6">
         <header className="mb-5 sm:mb-8 short:mb-4 flex flex-col items-center text-center animate-fade-in-up">
           <div className="relative mb-3 sm:mb-4 short:mb-2">
             <div className="absolute inset-0 bg-white/50 blur-2xl rounded-full scale-150 z-0"></div>
             <img
               src="/dtu_seal.png"
               alt="DTU Logo"
-              className="relative z-10 h-24 sm:h-32 lg:h-[clamp(9rem,18svh,15rem)] short:h-20 w-auto object-contain drop-shadow-md"
+              className="relative z-10 h-24 sm:h-32 lg:h-[clamp(9rem,22svh,16rem)] short:h-20 w-auto object-contain drop-shadow-md"
             />
           </div>
 
