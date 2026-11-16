@@ -243,7 +243,7 @@ export default function LandingPage() {
             <img
               src="/dtu_seal.png"
               alt="DTU Logo"
-              className="relative z-10 h-24 sm:h-32 lg:h-36 short:h-20 w-auto object-contain drop-shadow-md"
+              className="relative z-10 h-24 sm:h-32 lg:h-[clamp(9rem,18svh,15rem)] short:h-20 w-auto object-contain drop-shadow-md"
             />
           </div>
 
