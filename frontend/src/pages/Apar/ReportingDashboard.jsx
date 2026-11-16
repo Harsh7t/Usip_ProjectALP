@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
+import { signOutToHome } from '../../utils/signOut.js';
 import { useNavigate } from 'react-router-dom'
-import { useDispatch, useSelector } from 'react-redux'
+import { useSelector } from 'react-redux'
 import { aparFormReportingService } from '../../services/apar_form_reporting.service.js'
 import { DepartmentService } from '../../services/department.services.js'
-import { aparLogout } from '../../store/slices/aparAuthSlice.js'
 import { FiArchive, FiList, FiSearch, FiFilter, FiInbox, FiLoader, FiEye, FiCheckCircle, FiEdit3, FiMessageCircle } from 'react-icons/fi'
 import AparShellHeader from '../../components/AparShellHeader.jsx'
 import { useSocket } from '../../context/SocketContext.jsx'
@@ -21,7 +21,6 @@ export default function ReportingDashboard() {
   const [departments, setDepartments] = useState([])
 
   const navigate = useNavigate()
-  const dispatch = useDispatch()
   const { role } = useSelector(state => state.aparAuth)
   const userRole = role || 'Reporting Officer'
 
@@ -115,10 +114,7 @@ export default function ReportingDashboard() {
   const handleLogout = async () => {
     try {
       setLogoutLoading(true)
-      await dispatch(aparLogout())
-      window.location.href = '/apar/login'
-    } catch (e) {
-      console.error('logout failed', e)
+      await signOutToHome()
     } finally {
       setLogoutLoading(false)
     }

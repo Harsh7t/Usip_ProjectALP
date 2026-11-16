@@ -241,9 +241,9 @@ export default function LandingPage() {
           <div className="relative mb-3 sm:mb-4 short:mb-2">
             <div className="absolute inset-0 bg-white/50 blur-2xl rounded-full scale-150 z-0"></div>
             <img
-              src="/dtu_logo.jpeg"
+              src="/dtu_seal.png"
               alt="DTU Logo"
-              className="relative z-10 h-20 sm:h-24 lg:h-32 short:h-16 w-auto object-contain drop-shadow-md"
+              className="relative z-10 h-24 sm:h-32 lg:h-36 short:h-20 w-auto object-contain drop-shadow-md"
             />
           </div>
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { FiSearch, FiUser, FiLogOut, FiPlus, FiX, FiMenu, FiChevronDown } from 'react-icons/fi';
 import { Link, useNavigate } from 'react-router-dom';
 import { useIqacFilter } from '../context/IqacFilterContext.jsx';
@@ -7,16 +7,11 @@ import { DepartmentService } from '../services/department.services.js';
 import { formRoutes } from '../utils/addFormRoutes.js';
 import { canAccessForm, getRoleBadgeColor } from '../config/rolePermissions.js';
 import { ROLE_LABELS } from '../config/rolePermissions.js';
-import {
-  logout as logoutThunk,
-  selectRole,
-  selectUser
-} from '../store/slices/authSlice.js';
-import { aparLogout } from '../store/slices/aparAuthSlice.js';
+import { selectRole, selectUser } from '../store/slices/authSlice.js';
+import { signOutToHome } from '../utils/signOut.js';
 import NotificationBell from './NotificationBell.jsx';
 
 export default function Header({ setMobileMenuOpen }) {
-  const dispatch = useDispatch();
   const user = useSelector(selectUser);
   const role = useSelector(selectRole);
   const navigate = useNavigate();
@@ -201,16 +196,7 @@ export default function Header({ setMobileMenuOpen }) {
 
   // ... 
 
-  const handleLogout = async () => {
-    // Keep UX simple: attempt cleanup, then do a full navigation back to login
-    // Use a full-page replace to avoid leaving stale SPA state / CSRF tokens.
-    try {
-      await dispatch(aparLogout());
-      await dispatch(logoutThunk());
-    } finally {
-      window.location.replace('/login');
-    }
-  };
+  const handleLogout = signOutToHome;
 
   const roleLabel = role ? ROLE_LABELS[role] || role : 'Guest';
   const roleBadgeClass = getRoleBadgeColor(role);

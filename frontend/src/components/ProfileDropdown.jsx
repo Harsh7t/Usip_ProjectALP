@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { signOutToHome } from '../utils/signOut.js';
 import { FaUserCircle, FaKey, FaSignOutAlt, FaChevronDown } from 'react-icons/fa';
 import { useDispatch } from 'react-redux';
-import { aparLogout, aparChangePassword } from '../store/slices/aparAuthSlice.js';
+import { aparChangePassword } from '../store/slices/aparAuthSlice.js';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { getMinPasswordLength, validatePasswordPolicy } from '../utils/passwordPolicy.js';
@@ -37,12 +38,7 @@ export default function ProfileDropdown() {
     const handleLogout = async () => {
         try {
             setIsLoading(true);
-            await dispatch(aparLogout()).unwrap();
-            // Force a full page load to ensure any server-side session/csrf state is cleared
-            window.location.replace('/apar/login');
-        } catch (e) {
-            console.error('logout failed', e);
-            toast.error('Logout failed');
+            await signOutToHome();
         } finally {
             setIsLoading(false);
         }

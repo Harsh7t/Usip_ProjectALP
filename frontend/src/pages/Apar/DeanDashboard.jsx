@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { signOutToHome } from '../../utils/signOut.js';
+import { useSelector } from 'react-redux';
 import { FiArchive, FiCheckCircle, FiClock, FiLoader, FiSearch, FiUsers, FiX } from 'react-icons/fi';
 import { aparFormReportingService } from '../../services/apar_form_reporting.service.js';
-import { aparLogout } from '../../store/slices/aparAuthSlice.js';
 import { DepartmentService } from '../../services/department.services.js';
 import AparShellHeader from '../../components/AparShellHeader.jsx';
 
@@ -32,7 +32,6 @@ const formatDate = (value) => {
 };
 
 export default function DeanDashboard() {
-  const dispatch = useDispatch();
   const { user } = useSelector((state) => state.aparAuth);
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({ totalFaculty: 0, submittedCount: 0, notSubmittedCount: 0 });
@@ -111,8 +110,7 @@ export default function DeanDashboard() {
   const handleLogout = async () => {
     try {
       setLogoutLoading(true);
-      await dispatch(aparLogout());
-      window.location.href = '/apar/login';
+      await signOutToHome();
     } finally {
       setLogoutLoading(false);
     }

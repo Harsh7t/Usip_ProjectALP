@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { signOutToHome } from '../../utils/signOut.js';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { AparFormGradedService } from '../../services/apar_form_graded.services.js';
-import { aparLogout, aparInitializeSession } from '../../store/slices/aparAuthSlice.js';
+import { aparInitializeSession } from '../../store/slices/aparAuthSlice.js';
 import { FiAlertCircle, FiClock, FiFileText, FiArchive, FiPlus, FiCamera, FiLoader, FiTrash2, FiMail, FiHash, FiBriefcase } from 'react-icons/fi';
 import NotificationBell from '../../components/NotificationBell.jsx';
 import { useSocket } from '../../context/SocketContext.jsx';
@@ -128,10 +129,7 @@ export default function OfficerDashboard() {
     const handleLogout = async () => {
         try {
             setLogoutLoading(true);
-            await dispatch(aparLogout());
-            window.location.replace('/apar/login');
-        } catch (e) {
-            console.error(e);
+            await signOutToHome();
         } finally {
             setLogoutLoading(false);
         }
