@@ -1049,7 +1049,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                                         <tbody>
                                             {coursesTaught.length === 0 ? (
                                                 <tr>
-                                                    <td colSpan={!readOnly ? 8 : 7} className="px-4 py-8 text-center text-gray-500">
+                                                    <td colSpan={!readOnly ? 8 : 7} className="px-4 py-8 text-center max-sm:text-left text-gray-500">
                                                         No courses added yet.
                                                     </td>
                                                 </tr>

@@ -638,7 +638,7 @@ export default function DynamicTableSection({
     return (
         <div className="space-y-6 mb-8">
             <div className="flex justify-between items-center mb-4">
-                <label className="block text-lg font-semibold text-gray-800">{title}</label>
+                <label className="block min-w-0 text-lg font-semibold text-gray-800">{title}</label>
             </div>
 
             {/* List View (Table) */}
