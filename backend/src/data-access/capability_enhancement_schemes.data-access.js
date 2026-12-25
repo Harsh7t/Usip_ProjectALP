@@ -2,6 +2,7 @@ import { Training } from "../models/training.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents } from '../utils/people.util.js';
 
 /**
  * Capability Enhancement Schemes Data Access Layer
@@ -26,20 +27,13 @@ const set = async (data, loggedInUser = null) => {
       link,
       faculty_ids = [],
       student_ids = [],
+      students,
       external_contributors = []
     } = data;
 
     // Parse JSON strings if necessary
-    if (typeof faculty_ids === 'string') {
-      try { faculty_ids = JSON.parse(faculty_ids); } catch (e) {
-        faculty_ids = [];
-      }
-    }
-    if (typeof student_ids === 'string') {
-      try { student_ids = JSON.parse(student_ids); } catch (e) {
-        student_ids = [];
-      }
-    }
+    faculty_ids = normalizeFaculty(faculty_ids);
+    students = normalizeStudents(students || student_ids);
     if (typeof external_contributors === 'string') {
       try { external_contributors = JSON.parse(external_contributors); } catch (e) {
         external_contributors = [];
@@ -69,7 +63,7 @@ const set = async (data, loggedInUser = null) => {
       remarks,
       link,
       faculty_ids,
-      student_ids,
+      students,
       external_contributors,
       metadata: {
         created_by: userId,
@@ -85,7 +79,7 @@ const set = async (data, loggedInUser = null) => {
 
     // Trigger auto-sync
     const transformed = transformCapability(saved.toObject());
-    const facultyIds = transformed.faculty_ids || [];
+    const facultyIds = transformed.faculty_ids.map(f => f.faculty_id).filter(Boolean);
     if (facultyIds.length > 0) {
       let ay = transformed.academic_year;
       if (!ay && transformed.start_date) {
@@ -123,7 +117,7 @@ const transformCapability = (training) => ({
   remarks: training.remarks,
   link: training.link,
   faculty_ids: training.faculty_ids || [],
-  student_ids: training.student_ids || [],
+  students: training.students || [],
   external_contributors: training.external_contributors || [],
   metadata: training.metadata || {}
 });
@@ -184,24 +178,9 @@ const update = async (scheme_id, data, loggedInUser = null) => {
       }
       updateFields.external_contributors = extContributors;
     }
-    if (data.faculty_ids) {
-      let fIds = data.faculty_ids;
-      if (typeof fIds === 'string') {
-        try { fIds = JSON.parse(fIds); } catch (e) { fIds = []; }
-      }
-      if (Array.isArray(fIds)) {
-        updateFields.faculty_ids = fIds;
-      }
-    }
-    if (data.student_ids) {
-      let sIds = data.student_ids;
-      if (typeof sIds === 'string') {
-        try { sIds = JSON.parse(sIds); } catch (e) { sIds = []; }
-      }
-      if (Array.isArray(sIds)) {
-        updateFields.student_ids = sIds;
-      }
-    }
+    if (data.faculty_ids) updateFields.faculty_ids = normalizeFaculty(data.faculty_ids);
+    const studentInput = data.students || data.student_ids;
+    if (studentInput) updateFields.students = normalizeStudents(studentInput);
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();
@@ -224,7 +203,7 @@ const update = async (scheme_id, data, loggedInUser = null) => {
     // Trigger auto-sync
     if (result) {
       const transformed = transformCapability(result.toObject());
-      const facultyIds = transformed.faculty_ids || [];
+      const facultyIds = transformed.faculty_ids.map(f => f.faculty_id).filter(Boolean);
       if (facultyIds.length > 0) {
         let ay = transformed.academic_year;
         if (!ay && transformed.start_date) {
@@ -264,7 +243,7 @@ const deleteScheme = async (id) => {
     }
 
     const transformed = transformCapability(training.toObject());
-    const facultyIds = transformed.faculty_ids || [];
+    const facultyIds = transformed.faculty_ids.map(f => f.faculty_id).filter(Boolean);
 
     let ay = transformed.academic_year;
     if (!ay && transformed.start_date) {

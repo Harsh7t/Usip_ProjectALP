@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nodemon -r dotenv/config --experimental-json-modules ./src/index.js",
     "build": "npm i",
-    "test": "node --test --test-force-exit test/security.test.mjs test/rate-limit.test.mjs test/isbn.test.mjs",
+    "test": "node --test --test-force-exit test/security.test.mjs test/rate-limit.test.mjs test/isbn.test.mjs test/people.test.mjs test/image-type.test.mjs",
     "test:routes": "node tools/route_tester.js"
   },
   "keywords": [],

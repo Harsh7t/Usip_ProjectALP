@@ -1,6 +1,7 @@
 import { Publication } from "../models/publication.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { mergePeople, normalizeFaculty, normalizeStudents } from '../utils/people.util.js';
 import mongoose from 'mongoose';
 
 /**
@@ -15,6 +16,8 @@ const set = async (data, loggedInUser = null) => {
       department_id,
       author_names,
       name_of_journal,
+      publisher,
+      other_publisher,
       issn,
       volume,
       issue,
@@ -33,41 +36,14 @@ const set = async (data, loggedInUser = null) => {
     } = data;
 
     // Parse JSON strings if necessary
-    if (typeof faculty_members === 'string') {
-      try { faculty_members = JSON.parse(faculty_members); } catch (e) {
-        faculty_members = [];
-      }
-    }
-    if (typeof students === 'string') {
-      try { students = JSON.parse(students); } catch (e) {
-        students = [];
-      }
-    }
     if (typeof external_authors === 'string') {
       try { external_authors = JSON.parse(external_authors); } catch (e) {
         external_authors = [];
       }
     }
 
-    // Normalize arrays
-    if (!Array.isArray(faculty_members)) faculty_members = [faculty_members];
-    if (!Array.isArray(students)) students = [students];
-
-    // Deduplicate faculty_members and students by their IDs
-    const seenFacultyIds = new Set();
-    faculty_members = faculty_members.filter(f => {
-      const id = f.faculty_id;
-      if (!id || seenFacultyIds.has(id)) return false;
-      seenFacultyIds.add(id);
-      return true;
-    });
-    const seenStudentIds = new Set();
-    students = students.filter(s => {
-      const id = s.student_id;
-      if (!id || seenStudentIds.has(id)) return false;
-      seenStudentIds.add(id);
-      return true;
-    });
+    faculty_members = normalizeFaculty(faculty_members);
+    students = normalizeStudents(students);
 
     const paper_id = uuidv4();
 
@@ -94,26 +70,16 @@ const set = async (data, loggedInUser = null) => {
       // MERGE LOGIC: Add new faculty, students, external authors to existing record
 
       // 1. Merge Faculty
-      const existingFacultyIds = existingPaper.faculty_members.map(f => f.faculty_id.toString());
-      const newFacultyToAdd = faculty_members.filter(f => !existingFacultyIds.includes(f.faculty_id));
-
-      if (newFacultyToAdd.length > 0) {
-        existingPaper.faculty_members.push(...newFacultyToAdd.map(f => ({ faculty_id: f.faculty_id })));
-      }
+      existingPaper.faculty_members.push(...mergePeople(existingPaper.faculty_members, faculty_members));
 
       // 2. Merge Students
-      const existingStudentIds = existingPaper.students ? existingPaper.students.map(s => s.student_id ? s.student_id.toString() : '') : [];
-      const newStudentsToAdd = students.filter(s => s.student_id && !existingStudentIds.includes(s.student_id));
-
-      if (newStudentsToAdd.length > 0) {
-        if (!existingPaper.students) existingPaper.students = [];
-        existingPaper.students.push(...newStudentsToAdd.map(s => ({ student_id: s.student_id })));
-      }
+      if (!existingPaper.students) existingPaper.students = [];
+      existingPaper.students.push(...mergePeople(existingPaper.students, students));
 
       // 3. Update Metadata (Change Log)
       if (existingPaper.metadata) {
         existingPaper.metadata.change_log.push({
-          action: 'merged_duplicate',
+          action: 'updated',
           user_id: userId,
           timestamp: new Date(),
           changes: `Merged entry from user ${userId}`
@@ -144,6 +110,8 @@ const set = async (data, loggedInUser = null) => {
       type: 'journal',
       title,
       name_of_journal,
+      publisher,
+      other_publisher,
       author_names,
       issn,
       volume,
@@ -157,8 +125,8 @@ const set = async (data, loggedInUser = null) => {
       is_ugc_care_listed,
       link_to_paper,
       academic_year,
-      faculty_members: faculty_members.map(f => ({ faculty_id: f.faculty_id })),
-      students: students.map(s => ({ student_id: s.student_id })),
+      faculty_members,
+      students,
       external_authors,
       metadata: {
         created_by: userId,
@@ -209,6 +177,8 @@ const transformPaper = (paper) => ({
   title: paper.title,
   author_names: paper.author_names,
   name_of_journal: paper.name_of_journal,
+  publisher: paper.publisher,
+  other_publisher: paper.other_publisher,
   issn: paper.issn,
   volume: paper.volume,
   issue: paper.issue,
@@ -221,12 +191,8 @@ const transformPaper = (paper) => ({
   is_ugc_care_listed: paper.is_ugc_care_listed,
   link_to_paper: paper.link_to_paper,
   academic_year: paper.academic_year,
-  faculty_members: (paper.faculty_members || []).map(f => ({
-    faculty_id: f.faculty_id
-  })),
-  students: (paper.students || []).map(s => ({
-    student_id: s.student_id
-  })),
+  faculty_members: paper.faculty_members || [],
+  students: paper.students || [],
   external_authors: paper.external_authors || [],
   metadata: paper.metadata || {},
   // Add change log summary for UI
@@ -294,6 +260,8 @@ const update = async (paper_id, data, loggedInUser = null) => {
     if (data.department_id) updateFields.department_id = data.department_id;
     if (data.name_of_journal) updateFields.name_of_journal = data.name_of_journal;
     if (data.year_of_publication) updateFields.year_of_publication = data.year_of_publication;
+    if (data.publisher) updateFields.publisher = data.publisher;
+    if (data.other_publisher !== undefined) updateFields.other_publisher = data.other_publisher;
     if (data.issn) updateFields.issn = data.issn;
     if (data.volume) updateFields.volume = data.volume;
     if (data.issue) updateFields.issue = data.issue;
@@ -313,36 +281,8 @@ const update = async (paper_id, data, loggedInUser = null) => {
       }
       updateFields.external_authors = extAuthors;
     }
-    if (data.faculty_members) {
-      let fMembers = data.faculty_members;
-      if (typeof fMembers === 'string') {
-        try { fMembers = JSON.parse(fMembers); } catch (e) { fMembers = []; }
-      }
-      if (Array.isArray(fMembers)) {
-        const mapped = fMembers.map(f => ({ faculty_id: f.faculty_id || f }));
-        const seen = new Set();
-        updateFields.faculty_members = mapped.filter(f => {
-          if (!f.faculty_id || seen.has(f.faculty_id)) return false;
-          seen.add(f.faculty_id);
-          return true;
-        });
-      }
-    }
-    if (data.students) {
-      let sMembers = data.students;
-      if (typeof sMembers === 'string') {
-        try { sMembers = JSON.parse(sMembers); } catch (e) { sMembers = []; }
-      }
-      if (Array.isArray(sMembers)) {
-        const mapped = sMembers.map(s => ({ student_id: s.student_id || s }));
-        const seen = new Set();
-        updateFields.students = mapped.filter(s => {
-          if (!s.student_id || seen.has(s.student_id)) return false;
-          seen.add(s.student_id);
-          return true;
-        });
-      }
-    }
+    if (data.faculty_members) updateFields.faculty_members = normalizeFaculty(data.faculty_members);
+    if (data.students) updateFields.students = normalizeStudents(data.students);
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();

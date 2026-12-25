@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
 import { useSelector } from 'react-redux';
 import { FiClock, FiEdit3, FiFileText, FiLoader, FiX } from 'react-icons/fi';
 import AparShellHeader from '../../components/AparShellHeader.jsx';
@@ -131,7 +131,6 @@ export default function IqacApprovals() {
 
   return (
     <div className="apar-page-bg min-h-screen py-10 px-4 sm:px-6 lg:px-8">
-      <Toaster richColors position="top-right" />
       <div className="mx-auto max-w-5xl">
         <AparShellHeader
           title="IQAC Faculty Approvals"

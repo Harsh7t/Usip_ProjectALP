@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 
 import AparTimeline from '../../components/AparTimeline.jsx';
 import AparShellHeader from '../../components/AparShellHeader.jsx';
+import { getCurrentAcademicYear, getLastAcademicYears } from '../../utils/academicYears.js';
 
 export default function OfficerDashboard() {
     const navigate = useNavigate();
@@ -31,7 +32,7 @@ export default function OfficerDashboard() {
     const [avatarUploading, setAvatarUploading] = useState(false);
 
     // 1. Replaced hardcoded CURRENT_AY with state
-    const [currentAY, setCurrentAY] = useState('2026-27');
+    const [currentAY, setCurrentAY] = useState(() => getCurrentAcademicYear());
 
     // Defensive: ensure both ay and currentAY are strings and trimmed
     const normalizeAY = (val) =>
@@ -42,14 +43,7 @@ export default function OfficerDashboard() {
 
     // 2. Generate a dynamic list of Academic Years for the dropdown
     const availableYears = useMemo(() => {
-        const yearsSet = new Set();
-        // Add the last 10 academic years based on the current date
-        const currentYear = new Date().getFullYear();
-        for (let i = 0; i < 10; i++) {
-            const start = currentYear - i;
-            const end = String(start + 1).slice(-2);
-            yearsSet.add(`${start}-${end}`);
-        }
+        const yearsSet = new Set(getLastAcademicYears(10));
         // Add any years that exist in the user's history
         history.forEach(h => {
             if (h?.ay) yearsSet.add(normalizeAY(h.ay));
@@ -186,8 +180,8 @@ export default function OfficerDashboard() {
     const handleAvatarSelected = async (e) => {
         const file = e?.target?.files?.[0];
         if (!file) return;
-        if (!file.type || !file.type.startsWith('image/')) {
-            toast.error('Please select an image file');
+        if (!file.type || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            toast.error('Please choose a JPEG, PNG or WebP photo');
             e.target.value = '';
             return;
         }
@@ -324,7 +318,7 @@ export default function OfficerDashboard() {
                                 {avatarUploading ? <FiLoader className="animate-spin" /> : <FiCamera />}
                             </button>
 
-                            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarSelected} className="hidden" />
+                            <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarSelected} className="hidden" />
                         </div>
                         <div className="text-center relative z-10 flex-1">
                             <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">{user.name}</h2>

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Toaster } from 'sonner';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import RoleGuard from './components/RoleGuard.jsx';
@@ -12,7 +11,6 @@ function App() {
   return (
     <>
       <RoleGuard />
-      <Toaster richColors position="top-center" />
       <IqacFilterProvider>
         <div className="iqac-shell flex min-h-screen text-gray-800">
           <Sidebar mobileMenuOpen={mobileMenuOpen} setMobileMenuOpen={setMobileMenuOpen} />

@@ -67,6 +67,7 @@ const FacultyActivitySchema = new mongoose.Schema({
     title: String,
     visit_type: String, // Industrial Visit/Collaborative Research/Guest Lecture/etc.
     purpose: String,
+    same_institute_affiliation: Boolean,
     location: String,
 
     // -------------------------------------------------------------------------

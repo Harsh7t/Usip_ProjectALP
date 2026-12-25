@@ -3,6 +3,7 @@ import { Patent } from "../models/patent.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents } from '../utils/people.util.js';
 
 /**
  * Patents Data Access Layer
@@ -31,41 +32,14 @@ const set = async (data, loggedInUser = null) => {
     } = data;
 
     // Parse JSON strings if necessary
-    if (typeof faculty_members === 'string') {
-      try { faculty_members = JSON.parse(faculty_members); } catch (e) {
-        faculty_members = [];
-      }
-    }
-    if (typeof students === 'string') {
-      try { students = JSON.parse(students); } catch (e) {
-        students = [];
-      }
-    }
     if (typeof external_inventors === 'string') {
       try { external_inventors = JSON.parse(external_inventors); } catch (e) {
         external_inventors = [];
       }
     }
 
-    // Normalize arrays
-    if (!Array.isArray(faculty_members)) faculty_members = [faculty_members];
-    if (!Array.isArray(students)) students = [students];
-
-    // Deduplicate faculty_members and students by their IDs
-    const seenFacultyIds = new Set();
-    faculty_members = faculty_members.filter(f => {
-      const id = f.faculty_id;
-      if (!id || seenFacultyIds.has(id)) return false;
-      seenFacultyIds.add(id);
-      return true;
-    });
-    const seenStudentIds = new Set();
-    students = students.filter(s => {
-      const id = s.student_id;
-      if (!id || seenStudentIds.has(id)) return false;
-      seenStudentIds.add(id);
-      return true;
-    });
+    faculty_members = normalizeFaculty(faculty_members);
+    students = normalizeStudents(students);
 
     // Check for duplicates
     const duplicateQuery = {
@@ -108,8 +82,8 @@ const set = async (data, loggedInUser = null) => {
       patent_awarding_agency,
       link_to_patent,
       academic_year,
-      faculty_members: faculty_members.map(f => ({ faculty_id: f.faculty_id })),
-      students: students.map(s => ({ student_id: s.student_id })),
+      faculty_members,
+      students,
       external_inventors,
       metadata: {
         created_by: userId,
@@ -216,53 +190,8 @@ const update = async (patent_id, data, loggedInUser = null) => {
       }
       updateFields.external_inventors = extInventors;
     }
-    if (data.faculty_members) {
-      let fMembers = data.faculty_members;
-      if (typeof fMembers === 'string') {
-        try { fMembers = JSON.parse(fMembers); } catch (e) { fMembers = []; }
-      }
-      if (Array.isArray(fMembers)) {
-        const mapped = fMembers.map(f => {
-          if (typeof f === 'string') return { faculty_id: f };
-          return {
-            faculty_id: f.faculty_id || f.emp_code || f.id || f,
-            author_type: f.author_type,
-            name: f.name,
-            emp_code: f.emp_code
-          };
-        });
-        const seen = new Set();
-        updateFields.faculty_members = mapped.filter(f => {
-          const id = f.faculty_id || f.emp_code || f.name;
-          if (!id || seen.has(id)) return false;
-          seen.add(id);
-          return true;
-        });
-      }
-    }
-    if (data.students) {
-      let sMembers = data.students;
-      if (typeof sMembers === 'string') {
-        try { sMembers = JSON.parse(sMembers); } catch (e) { sMembers = []; }
-      }
-      if (Array.isArray(sMembers)) {
-        const mapped = sMembers.map(s => {
-          if (typeof s === 'string') return { student_id: s };
-          return {
-            student_id: s.student_id || s.roll_no || s.id || s,
-            name: s.name,
-            roll_no: s.roll_no
-          };
-        });
-        const seen = new Set();
-        updateFields.students = mapped.filter(s => {
-          const id = s.student_id || s.roll_no || s.name;
-          if (!id || seen.has(id)) return false;
-          seen.add(id);
-          return true;
-        });
-      }
-    }
+    if (data.faculty_members) updateFields.faculty_members = normalizeFaculty(data.faculty_members);
+    if (data.students) updateFields.students = normalizeStudents(data.students);
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();

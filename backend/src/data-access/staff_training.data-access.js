@@ -1,6 +1,7 @@
 import { Training } from "../models/training.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
+import { parseList } from '../utils/people.util.js';
 
 /**
  * Staff Training Data Access Layer
@@ -23,7 +24,8 @@ const set = async (data, loggedInUser = null) => {
       outcome,
       remarks,
       link,
-      participants = []
+      participants = [],
+      external_participants = []
     } = data;
 
     // Parse JSON strings if necessary
@@ -55,6 +57,7 @@ const set = async (data, loggedInUser = null) => {
       remarks,
       link,
       participants,
+      external_participants: parseList(external_participants),
       metadata: {
         created_by: userId,
         change_log: [{
@@ -90,6 +93,7 @@ const transformStaffTraining = (training) => ({
   remarks: training.remarks,
   link: training.link,
   participants: training.participants || [],
+  external_participants: training.external_participants || [],
   metadata: training.metadata || {}
 });
 
@@ -139,6 +143,7 @@ const update = async (training_record_id, data, loggedInUser = null) => {
     if (data.outcome) updateFields.outcome = data.outcome;
     if (data.remarks) updateFields.remarks = data.remarks;
     if (data.link) updateFields.link = data.link;
+    if (data.external_participants) updateFields.external_participants = parseList(data.external_participants);
     if (data.participants) {
       let parts = data.participants;
       if (typeof parts === 'string') {

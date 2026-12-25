@@ -40,6 +40,7 @@ const PublicationSchema = new mongoose.Schema({
     // -------------------------------------------------------------------------
     paper_id: String, // Alternate key for journals/conferences
     name_of_journal: String,
+    other_publisher: String,
     author_names: String,
     issn: String,
     volume: String,

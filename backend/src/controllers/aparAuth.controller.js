@@ -19,6 +19,7 @@ import { findById as findFacultyById, findByEmail as findFacultyByEmail } from '
 import { normalizeRoleValue, ROLES } from '../config/aparRoles.js';
 import { validatePasswordPolicy } from '../utils/password-policy.js';
 import { createProfilePicturePath, deleteObject, uploadLocalFile } from '../services/minio.service.js';
+import { detectImageFileType } from '../utils/image-type.util.js';
 import { unlink } from 'node:fs/promises';
 
 const SESSION_TTL_MS = Number(process.env.SESSION_TTL_MS || 1000 * 60 * 60 * 12); // 12 hours
@@ -386,8 +387,9 @@ export const aparUploadAvatar = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'No file uploaded');
   }
 
-  const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
-  if (!allowedMimes.includes(file.mimetype)) {
+  // Go by the contents: the declared type and file name can say anything.
+  const contentType = await detectImageFileType(file.path);
+  if (!contentType) {
     await unlink(file.path).catch(() => {});
     throw new ApiError(400, 'Unsupported file type. Allowed: jpeg, png, webp');
   }
@@ -395,7 +397,7 @@ export const aparUploadAvatar = asyncHandler(async (req, res) => {
   const MAX_BYTES = Number(process.env.MAX_AVATAR_UPLOAD_BYTES || 2 * 1024 * 1024);
   if (file.size && file.size > MAX_BYTES) {
     await unlink(file.path).catch(() => {});
-    throw new ApiError(400, `File too large. Maximum ${MAX_BYTES} bytes allowed.`);
+    throw new ApiError(400, `Photo is too large. The limit is ${Math.floor(MAX_BYTES / (1024 * 1024) * 10) / 10} MB.`);
   }
 
   const existing = await findUserById(req.user.id);
@@ -403,7 +405,7 @@ export const aparUploadAvatar = asyncHandler(async (req, res) => {
   const objectPath = createProfilePicturePath(faculty?.name || existing?.name || req.user.id, file.originalname);
 
   try {
-    await uploadLocalFile({ filePath: file.path, objectPath, contentType: file.mimetype });
+    await uploadLocalFile({ filePath: file.path, objectPath, contentType });
     await updateUserAttributes({ id: req.user.id, avatar: objectPath });
   } catch (error) {
     await deleteObject(objectPath).catch(() => {});

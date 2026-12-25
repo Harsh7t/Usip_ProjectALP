@@ -2,6 +2,7 @@ import { FacultyActivity } from "../models/facultyActivity.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents } from '../utils/people.util.js';
 
 /**
  * Research Innovation Awards Data Access Layer
@@ -19,6 +20,7 @@ const set = async (data, loggedInUser = null) => {
       level,
       name_of_organisation,
       awarding_agency,
+      agency_type,
       date_of_award,
       monetary_value,
       year,
@@ -76,6 +78,7 @@ const set = async (data, loggedInUser = null) => {
       level,
       name_of_organisation,
       awarding_agency,
+      agency_type,
       date_of_award,
       monetary_value,
       year,
@@ -134,6 +137,7 @@ const transformAward = (activity) => ({
   level: activity.level,
   name_of_organisation: activity.name_of_organisation,
   awarding_agency: activity.awarding_agency,
+  agency_type: activity.agency_type,
   date_of_award: activity.date_of_award,
   monetary_value: activity.monetary_value,
   year: activity.year,
@@ -196,6 +200,7 @@ const update = async (award_id, data, loggedInUser = null) => {
     if (data.category_of_award) updateFields.category_of_award = data.category_of_award;
     if (data.level) updateFields.level = data.level;
     if (data.name_of_organisation) updateFields.name_of_organisation = data.name_of_organisation;
+    if (data.agency_type) updateFields.agency_type = data.agency_type;
     if (data.awarding_agency) updateFields.awarding_agency = data.awarding_agency;
     if (data.date_of_award) updateFields.date_of_award = data.date_of_award;
     if (data.monetary_value !== undefined) updateFields.monetary_value = data.monetary_value;
@@ -214,24 +219,8 @@ const update = async (award_id, data, loggedInUser = null) => {
       }
       updateFields.external_recipients = extRecipients;
     }
-    if (data.faculty_recipients) {
-      let fRecipients = data.faculty_recipients;
-      if (typeof fRecipients === 'string') {
-        try { fRecipients = JSON.parse(fRecipients); } catch (e) { fRecipients = []; }
-      }
-      if (Array.isArray(fRecipients)) {
-        updateFields.faculty_recipients = fRecipients.map(f => ({ faculty_id: f.faculty_id || f }));
-      }
-    }
-    if (data.student_recipients) {
-      let sRecipients = data.student_recipients;
-      if (typeof sRecipients === 'string') {
-        try { sRecipients = JSON.parse(sRecipients); } catch (e) { sRecipients = []; }
-      }
-      if (Array.isArray(sRecipients)) {
-        updateFields.student_recipients = sRecipients.map(s => ({ student_id: s.student_id || s }));
-      }
-    }
+    if (data.faculty_recipients) updateFields.faculty_recipients = normalizeFaculty(data.faculty_recipients);
+    if (data.student_recipients) updateFields.student_recipients = normalizeStudents(data.student_recipients);
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();

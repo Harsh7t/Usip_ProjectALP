@@ -50,6 +50,8 @@ const ResearchProjectSchema = new mongoose.Schema({
     year_of_sanction: String,
     amount: Number,
     chair_holder: String,
+    total_amount_sanctioned: Number,
+    total_amount_used_this_year: Number,
 
     // -------------------------------------------------------------------------
     // Consultancy-specific (type: 'consultancy')
@@ -93,6 +95,8 @@ const ResearchProjectSchema = new mongoose.Schema({
         affiliation: String
     }],
     manpower_details: [{
+        name: String,
+        role: String,
         name_of_post: String,
         number_of_posts: Number
     }],

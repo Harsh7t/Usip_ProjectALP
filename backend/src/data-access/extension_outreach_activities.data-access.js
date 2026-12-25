@@ -2,6 +2,7 @@ import { Collaboration } from "../models/collaboration.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents } from '../utils/people.util.js';
 
 /**
  * Extension Outreach Activities Data Access Layer
@@ -189,24 +190,8 @@ const update = async (activity_id, data, loggedInUser = null) => {
       }
       updateFields.external_contributors = extContributors;
     }
-    if (data.faculty_associations) {
-      let fAssoc = data.faculty_associations;
-      if (typeof fAssoc === 'string') {
-        try { fAssoc = JSON.parse(fAssoc); } catch (e) { fAssoc = []; }
-      }
-      if (Array.isArray(fAssoc)) {
-        updateFields.faculty_associations = fAssoc.map(f => ({ faculty_id: f.faculty_id || f }));
-      }
-    }
-    if (data.student_associations) {
-      let sAssoc = data.student_associations;
-      if (typeof sAssoc === 'string') {
-        try { sAssoc = JSON.parse(sAssoc); } catch (e) { sAssoc = []; }
-      }
-      if (Array.isArray(sAssoc)) {
-        updateFields.student_associations = sAssoc.map(s => ({ student_id: s.student_id || s }));
-      }
-    }
+    if (data.faculty_associations) updateFields.faculty_associations = normalizeFaculty(data.faculty_associations);
+    if (data.student_associations) updateFields.student_associations = normalizeStudents(data.student_associations);
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();

@@ -2,6 +2,7 @@ import { FacultyActivity } from "../models/facultyActivity.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents, parseList } from '../utils/people.util.js';
 
 /**
  * Faculty Visits Data Access Layer
@@ -25,13 +26,21 @@ const set = async (data, loggedInUser = null) => {
       academic_year,
       outcome,
       remarks,
-      link
+      link,
+      same_institute_affiliation
     } = data;
+
+    // The entry form calls these faculty_ids / student_ids.
+    const faculty_participants = normalizeFaculty(data.faculty_participants || data.faculty_ids);
+    const student_recipients = normalizeStudents(data.student_recipients || data.student_ids);
+    const external_contributors = parseList(data.external_contributors);
 
     // Check for duplicates
     const existingVisit = await FacultyActivity.findOne({
       title: title,
-      faculty_id: faculty_id,
+      organisation_name: organisation_name,
+      department_id: department_id,
+      ...(faculty_id ? { faculty_id } : {}),
       start_date: start_date,
       type: 'visit'
     });
@@ -62,6 +71,10 @@ const set = async (data, loggedInUser = null) => {
       outcome,
       remarks,
       link,
+      same_institute_affiliation,
+      faculty_participants,
+      student_recipients,
+      external_contributors,
       metadata: {
         created_by: userId,
         change_log: [{
@@ -75,7 +88,8 @@ const set = async (data, loggedInUser = null) => {
     const saved = await newActivity.save();
 
     // Trigger auto-sync
-    if (faculty_id) {
+    const facultyIds = visitFacultyIds(saved);
+    if (facultyIds.length > 0) {
       let ay = academic_year;
       if (!ay && start_date) {
         const y = new Date(start_date).getFullYear();
@@ -83,7 +97,7 @@ const set = async (data, loggedInUser = null) => {
       }
 
       const entryData = { type: 'visit', ...saved.toObject() };
-      triggerAparAutoSyncMultiple([faculty_id], ay, entryData).catch(err =>
+      triggerAparAutoSyncMultiple(facultyIds, ay, entryData).catch(err =>
         console.error('Auto-sync trigger failed:', err)
       );
     }
@@ -95,6 +109,12 @@ const set = async (data, loggedInUser = null) => {
     throw error;
   }
 }
+
+// Everyone whose APAR form should show this visit.
+const visitFacultyIds = (activity) => [...new Set([
+  activity.faculty_id,
+  ...(activity.faculty_participants || []).map(f => f.faculty_id)
+].filter(Boolean))];
 
 const transformVisit = (activity) => ({
   visit_id: activity.visit_id || activity.activity_id,
@@ -113,8 +133,11 @@ const transformVisit = (activity) => ({
   outcome: activity.outcome,
   remarks: activity.remarks,
   link: activity.link,
+  same_institute_affiliation: activity.same_institute_affiliation,
   faculty_participants: activity.faculty_participants || [],
   student_recipients: activity.student_recipients || [],
+  faculty_ids: activity.faculty_participants || [],
+  student_ids: activity.student_recipients || [],
   external_contributors: activity.external_contributors || [],
   metadata: activity.metadata || {}
 });
@@ -174,42 +197,13 @@ const update = async (visit_id, data, loggedInUser = null) => {
     if (data.remarks) updateFields.remarks = data.remarks;
     if (data.link) updateFields.link = data.link;
 
-    if (data.faculty_participants) {
-      let fPart = data.faculty_participants;
-      if (typeof fPart === 'string') {
-        try { fPart = JSON.parse(fPart); } catch (e) { fPart = []; }
-      }
-      if (Array.isArray(fPart)) {
-        updateFields.faculty_participants = fPart.map(f => {
-          if (typeof f === 'string') return { faculty_id: f };
-          return {
-            faculty_id: f.faculty_id || f.id || f.emp_code,
-            author_type: f.author_type,
-            name: f.name,
-            emp_code: f.emp_code,
-            role: f.role
-          };
-        }).filter(f => f.faculty_id || f.name || f.emp_code);
-      }
-    }
+    if (data.same_institute_affiliation !== undefined) updateFields.same_institute_affiliation = data.same_institute_affiliation;
+    // The edit form sends faculty_ids / student_ids, so they win over an echoed copy.
+    const facultyInput = data.faculty_ids || data.faculty_participants;
+    if (facultyInput) updateFields.faculty_participants = normalizeFaculty(facultyInput);
 
-    if (data.student_recipients) {
-      let sPart = data.student_recipients;
-      if (typeof sPart === 'string') {
-        try { sPart = JSON.parse(sPart); } catch (e) { sPart = []; }
-      }
-      if (Array.isArray(sPart)) {
-        updateFields.student_recipients = sPart.map(s => {
-          if (typeof s === 'string') return { student_id: s };
-          return {
-            student_id: s.student_id || s.roll_no,
-            name: s.name,
-            roll_no: s.roll_no,
-            role: s.role
-          };
-        }).filter(s => s.student_id || s.name || s.roll_no);
-      }
-    }
+    const studentInput = data.student_ids || data.student_recipients;
+    if (studentInput) updateFields.student_recipients = normalizeStudents(studentInput);
 
     if (data.external_contributors) {
       let extCont = data.external_contributors;
@@ -238,13 +232,14 @@ const update = async (visit_id, data, loggedInUser = null) => {
     );
 
     // Trigger auto-sync
-    if (result && result.faculty_id) {
+    const facultyIds = result ? visitFacultyIds(result) : [];
+    if (facultyIds.length > 0) {
       let ay = result.academic_year;
       if (!ay && result.start_date) {
         const y = new Date(result.start_date).getFullYear();
         ay = `${y}-${y + 1}`;
       }
-      triggerAparAutoSyncMultiple([result.faculty_id], ay, {
+      triggerAparAutoSyncMultiple(facultyIds, ay, {
         type: 'visit',
         action: 'updated',
         ...result.toObject()
@@ -283,8 +278,9 @@ const deleteVisit = async (id) => {
 
     await FacultyActivity.findOneAndDelete(query);
 
-    if (activity.faculty_id) {
-      triggerAparAutoSyncMultiple([activity.faculty_id], ay, entryData).catch(err =>
+    const facultyIds = visitFacultyIds(activity);
+    if (facultyIds.length > 0) {
+      triggerAparAutoSyncMultiple(facultyIds, ay, entryData).catch(err =>
         console.error('Auto-sync delete trigger failed:', err)
       );
     }

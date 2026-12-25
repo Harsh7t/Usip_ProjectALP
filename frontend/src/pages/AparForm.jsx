@@ -6,9 +6,10 @@ import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ProfileDropdown from '../components/ProfileDropdown.jsx';
-import { toast, Toaster } from 'sonner';
+import { toast } from 'sonner';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { isInternalExportField } from '../utils/exportRecord.util.js';
 import { selectAparAcademicYear } from '../store/slices/aparAuthSlice.js';
 import { AparFormGradedService } from '../services/apar_form_graded.services.js'
 import { aparFormReportingService } from '../services/apar_form_reporting.service.js'
@@ -182,6 +183,7 @@ const flattenRecord = (record, prefix = '') => {
     }
 
     return Object.entries(record).reduce((acc, [key, value]) => {
+        if (isInternalExportField(key, value)) return acc;
         const label = prefix ? `${prefix} - ${toTitle(key)}` : toTitle(key);
         if (isPlainObject(value)) {
             return { ...acc, ...flattenRecord(value, label) };
@@ -1232,7 +1234,7 @@ export default function AparForm() {
             const pageWidth = doc.internal.pageSize.getWidth();
             const pageHeight = doc.internal.pageSize.getHeight();
             
-            const addPageNumberAndHeader = (data) => {
+            const addPageNumberAndHeader = (pageNumber) => {
                 // Official Header
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(15);
@@ -1248,7 +1250,7 @@ export default function AparForm() {
                 doc.line(40, 65, pageWidth - 40, 65);
 
                 // Footer with Page Numbers & Timestamp
-                const str = "Page " + doc.internal.getNumberOfPages();
+                const str = `Page ${pageNumber}`;
                 doc.setFontSize(8);
                 doc.setFont("helvetica", "normal");
                 doc.setTextColor(156, 163, 175);
@@ -1300,12 +1302,17 @@ export default function AparForm() {
                     alternateRowStyles: {
                         fillColor: [249, 250, 251]
                     },
-                    margin: { top: 85, right: 40, bottom: 40, left: 40 },
-                    didDrawPage: addPageNumberAndHeader
+                    margin: { top: 85, right: 40, bottom: 40, left: 40 }
                 });
                 
                 currentY = doc.lastAutoTable.finalY + 30;
             });
+
+            // Once per page, at the end: several tables can share a page.
+            for (let page = 1; page <= doc.internal.getNumberOfPages(); page += 1) {
+                doc.setPage(page);
+                addPageNumberAndHeader(page);
+            }
             
             doc.save(`${getExportFileBaseName()}.pdf`);
             toast.success("PDF file generated successfully");
@@ -2274,7 +2281,6 @@ export default function AparForm() {
                 <div className="absolute top-[40%] right-[10%] w-[20%] h-[20%] bg-emerald-500/5 rounded-full blur-[100px]"></div>
             </div>
             
-            <Toaster richColors position="top-right" />
             <div className="max-w-7xl mx-auto mb-8 relative z-50 print:hidden">
                 <div className="flex flex-col sm:flex-row justify-between items-center bg-white/80 backdrop-blur-md px-6 py-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white gap-4">
                     <button

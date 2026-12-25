@@ -11,7 +11,7 @@ const PhdDefenceSchema = new mongoose.Schema({
         unique: true,
         index: true
     },
-    student_id: { type: String, required: true, index: true },
+    student_id: { type: String, index: true },
     department_id: {
         type: String,
         required: true,
@@ -21,13 +21,15 @@ const PhdDefenceSchema = new mongoose.Schema({
     student_name: { type: String, required: true },
     thesis_title: { type: String, required: true },
     thesis_type: { type: String, required: true }, // Full-time/Part-time/Sponsored/Industry-linked/Other
-    supervisor_id: { type: String, required: true, index: true },
+    supervisor_id: { type: String, index: true },
     supervisor_name: { type: String, required: true },
+    supervision_location: String,
+    date_of_registration: Date,
     date_of_admission: { type: Date },
     date_of_src: { type: Date },
-    date_of_defence: { type: Date, required: true },
+    date_of_defence: { type: Date },
     date_of_result_notification: Date,
-    result_outcome: { type: String, required: true }, // Accepted/Minor Revision/Major Revision/Rejected/Other
+    result_outcome: { type: String }, // Accepted/Minor Revision/Major Revision/Rejected/Other
     academic_year: { type: String, required: true },
     remarks: String,
     link: String,
@@ -39,7 +41,7 @@ const PhdDefenceSchema = new mongoose.Schema({
         external_name: String,
         external_affiliation: String
     }],
-    committee_members: [{ member_id: String, role: String }],
+    committee_members: [{ member_id: String, name: String, role: String }],
     external_examiners: [{
         name: String,
         email: String,

@@ -95,7 +95,7 @@ const TrainingSchema = new mongoose.Schema({
     name_of_agencies_involved: String,
     faculty_ids: [{ faculty_id: String, role: String }],
     students: [{ name: String, roll_no: String, role: String }],
-    external_contributors: [{ name: String, role: String, affiliation: String }],
+    external_contributors: [{ name: String, email: String, role: String, affiliation: String }],
 
     metadata: {
         created_at: { type: Date, default: Date.now },

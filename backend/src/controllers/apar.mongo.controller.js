@@ -507,8 +507,17 @@ const syncIqacToAparForm = async (form, faculty_id, ay) => {
         merge('e_content', econtMapped, 'econtent_id', 'default');
 
         // 10. Visits
-        const visits = await FacultyActivity.find({ type: 'visit', faculty_id: idQuery, academic_year: { $in: ayVariants } }).lean();
-        const visitsMapped = visits.map(v => ({ ...v, visit_id: v.activity_id }));
+        const visits = await FacultyActivity.find({
+            type: 'visit',
+            $or: [{ faculty_id: idQuery }, { 'faculty_participants.faculty_id': idQuery }],
+            academic_year: { $in: ayVariants }
+        }).lean();
+        const visitsMapped = visits.map(v => ({
+            ...v,
+            visit_id: v.activity_id,
+            faculty_ids: v.faculty_participants || [],
+            student_ids: v.student_recipients || []
+        }));
         merge('faculty_visits', visitsMapped, 'visit_id', 'default');
 
         // 11. Collaborations
@@ -2274,17 +2283,18 @@ const getDeanAparStatus = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Academic year (ay) is required");
     }
 
-    // Allow department filter from query param, fallback to user's mapped department
+    // "all" covers every department; with no filter, use the Dean's mapped department
     const departmentId = req.query.department_id || req.user?.departmentId;
     if (!departmentId) {
         throw new ApiError(400, "Department ID is required (either from query or user mapping)");
     }
 
+    const departmentFilter = departmentId === 'all' ? {} : { department_id: departmentId };
     const [facultyProfiles, departmentUsers] = await Promise.all([
-        Faculty.find({ department_id: departmentId })
+        Faculty.find(departmentFilter)
             .select('faculty_id name email designation department_id')
             .lean(),
-        User.find({ department_id: departmentId })
+        User.find(departmentFilter)
             .select('user_id name email designation role department_id')
             .lean()
     ]);
