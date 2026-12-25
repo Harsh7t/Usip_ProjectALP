@@ -9,7 +9,7 @@ import ProfileDropdown from '../components/ProfileDropdown.jsx';
 import { toast } from 'sonner';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { isInternalExportField } from '../utils/exportRecord.util.js';
+import { getReportOwner, isInternalExportField } from '../utils/exportRecord.util.js';
 import { selectAparAcademicYear } from '../store/slices/aparAuthSlice.js';
 import { AparFormGradedService } from '../services/apar_form_graded.services.js'
 import { aparFormReportingService } from '../services/apar_form_reporting.service.js'
@@ -472,15 +472,15 @@ const createExcelWorksheet = (table) => {
     return worksheet;
 };
 
-const createSummaryTable = (formData, aparUser, ay) => ({
+const createSummaryTable = (formData, aparUser, { facultyId, ay }) => ({
     title: 'APAR Summary',
     columns: ['Field', 'Value'],
     rows: [
         { Field: 'Faculty Name', Value: formData?.personal?.name || aparUser?.name || '' },
-        { Field: 'Faculty ID', Value: aparUser?.teacherId || aparUser?.faculty_id || aparUser?.userId || aparUser?.user_id || aparUser?.id || '' },
+        { Field: 'Faculty ID', Value: facultyId },
         { Field: 'Designation', Value: formData?.personal?.designation || aparUser?.designation || '' },
         { Field: 'Department', Value: formData?.personal?.department_id || aparUser?.departmentId || aparUser?.department || '' },
-        { Field: 'Academic Year', Value: ay || '' },
+        { Field: 'Academic Year', Value: ay },
         { Field: 'Report Period', Value: [formData?.personal?.report_start_date, formData?.personal?.report_end_date].filter(Boolean).join(' to ') }
     ]
 });
@@ -1222,11 +1222,17 @@ export default function AparForm() {
         };
     }, [socket, aparUser, reduxAy, loginData.academic_year, location.state?.ay, formData.personal.report_start_date, formData.personal.report_end_date, fetchFormData]);
 
+    const getExportOwner = () => getReportOwner(
+        selectedFacultyRaw,
+        aparUser,
+        reduxAy || loginData.academic_year || location.state?.ay || getAcademicYearFromDates(formData.personal?.report_start_date, formData.personal?.report_end_date)
+    );
+
     const handlePrint = () => {
         try {
-            const ay = reduxAy || loginData.academic_year || location.state?.ay || getAcademicYearFromDates(formData.personal?.report_start_date, formData.personal?.report_end_date);
+            const owner = getExportOwner();
             const tables = [
-                createSummaryTable(formData, aparUser, ay),
+                createSummaryTable(formData, aparUser, owner),
                 ...createAparExportTables(formData, true)
             ];
 
@@ -1243,7 +1249,7 @@ export default function AparForm() {
                 
                 doc.setFontSize(12);
                 doc.setTextColor(79, 70, 229); 
-                doc.text(`Annual Performance Assessment Report (APAR) - ${ay || ''}`, pageWidth / 2, 53, { align: 'center' });
+                doc.text(`Annual Performance Assessment Report (APAR) - ${owner.ay}`, pageWidth / 2, 53, { align: 'center' });
                 
                 doc.setDrawColor(229, 231, 235);
                 doc.setLineWidth(1);
@@ -1323,19 +1329,18 @@ export default function AparForm() {
     };
 
     const getExportFileBaseName = () => {
-        const facultyId = aparUser?.teacherId || aparUser?.faculty_id || aparUser?.userId || aparUser?.user_id || aparUser?.id || 'faculty';
-        const ay = reduxAy || loginData.academic_year || location.state?.ay || formData?.personal?.academic_year || 'apar';
+        const { facultyId, ay } = getExportOwner();
         const name = formData?.personal?.name || aparUser?.name || 'APAR_Form';
-        return sanitizeFileName(`${name}_${facultyId}_${ay}`);
+        return sanitizeFileName(`${name}_${facultyId || 'faculty'}_${ay || 'apar'}`);
     };
 
     const handleExportExcel = () => {
         try {
             const workbook = XLSX.utils.book_new();
             const usedNames = new Map();
-            const ay = reduxAy || loginData.academic_year || location.state?.ay || getAcademicYearFromDates(formData.personal?.report_start_date, formData.personal?.report_end_date);
+            const owner = getExportOwner();
             const tables = [
-                createSummaryTable(formData, aparUser, ay),
+                createSummaryTable(formData, aparUser, owner),
                 ...createAparExportTables(formData)
             ];
 
@@ -1359,9 +1364,9 @@ export default function AparForm() {
 
     const handleExportWord = async () => {
         try {
-            const ay = reduxAy || loginData.academic_year || location.state?.ay || getAcademicYearFromDates(formData.personal?.report_start_date, formData.personal?.report_end_date);
+            const owner = getExportOwner();
             const tables = [
-                createSummaryTable(formData, aparUser, ay),
+                createSummaryTable(formData, aparUser, owner),
                 ...createAparExportTables(formData, true)
             ];
             const children = [
@@ -1372,7 +1377,7 @@ export default function AparForm() {
                 new Paragraph({
                     children: [
                         new TextRun({ text: `Faculty: ${formData?.personal?.name || aparUser?.name || ''}` }),
-                        new TextRun({ text: ` | Academic Year: ${ay || ''}` })
+                        new TextRun({ text: ` | Academic Year: ${owner.ay}` })
                     ]
                 })
             ];
