@@ -135,6 +135,7 @@ export default function Login() {
             }}
           >
             {roleOptionsState.length === 0 && <option value="">No eligible IQAC role</option>}
+            {roleOptionsState.length > 0 && !selectedRole && <option value="" disabled>Choose your role</option>}
             {roleOptionsState.map((roleOption) => (
               <option key={roleOption} value={roleOption}>{roleOption}</option>
             ))}
