@@ -157,7 +157,7 @@ const FileUpload = ({ value, onChange, disabled, required = false, temporaryPdf 
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={disabled || uploading}
-                    className="flex items-center px-3 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:bg-gray-400 text-sm transition-colors"
+                    className="at-btn at-btn-primary"
                 >
                     {uploading ? <FiLoader className="animate-spin mr-2" /> : <FiUpload className="mr-2" />}
                     {uploading ? 'Uploading...' : 'Click here to upload'}
@@ -173,7 +173,7 @@ const FileUpload = ({ value, onChange, disabled, required = false, temporaryPdf 
                             href={viewUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center px-3 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm transition-colors"
+                            className="at-btn at-btn-primary"
                         >
                             <FiEye className="mr-2" />
                             Click here to view
@@ -187,7 +187,7 @@ const FileUpload = ({ value, onChange, disabled, required = false, temporaryPdf 
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
                                     disabled={uploading}
-                                    className="flex items-center px-3 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:bg-gray-400 text-sm transition-colors"
+                                    className="at-btn at-btn-primary"
                                 >
                                     {uploading ? <FiLoader className="animate-spin mr-2" /> : <FiUpload className="mr-2" />}
                                     {uploading ? 'Uploading...' : 'Replace PDF'}

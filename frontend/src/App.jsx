@@ -12,7 +12,7 @@ function App() {
     <>
       <RoleGuard />
       <IqacFilterProvider>
-        <div className="iqac-shell flex min-h-screen text-gray-800">
+        <div className="flex min-h-screen">
           <Sidebar mobileMenuOpen={mobileMenuOpen} setMobileMenuOpen={setMobileMenuOpen} />
           <div className="flex min-w-0 flex-1 flex-col">
             <Header setMobileMenuOpen={setMobileMenuOpen} />

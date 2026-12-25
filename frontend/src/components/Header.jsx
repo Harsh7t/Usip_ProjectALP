@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { FiSearch, FiUser, FiLogOut, FiPlus, FiX, FiMenu, FiChevronDown } from 'react-icons/fi';
+import { FiSearch, FiX, FiMenu, FiChevronDown } from 'react-icons/fi';
 import { Link, useNavigate } from 'react-router-dom';
 import { useIqacFilter } from '../context/IqacFilterContext.jsx';
 import { DepartmentService } from '../services/department.services.js';
 import { formRoutes } from '../utils/addFormRoutes.js';
-import { canAccessForm, getRoleBadgeColor } from '../config/rolePermissions.js';
+import { canAccessForm } from '../config/rolePermissions.js';
 import { ROLE_LABELS } from '../config/rolePermissions.js';
 import { selectRole, selectUser } from '../store/slices/authSlice.js';
 import { signOutToHome } from '../utils/signOut.js';
@@ -194,31 +194,29 @@ export default function Header({ setMobileMenuOpen }) {
     }
   };
 
-  // ... 
-
   const handleLogout = signOutToHome;
 
   const roleLabel = role ? ROLE_LABELS[role] || role : 'Guest';
-  const roleBadgeClass = getRoleBadgeColor(role);
+  const scopeLabel = `${academicYear === 'All' ? 'All years' : academicYear}, ${departmentLabel === 'All' ? 'all branches' : departmentLabel}`;
 
   return (
-    <header className="iqac-header flex h-16 sm:h-20 shrink-0 items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-[100]">
-      {/* Mobile menu button */}
+    <header className="iqac-header sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 px-4 sm:h-20 sm:gap-6 sm:px-6 lg:px-8">
       <button
         type="button"
         onClick={() => setMobileMenuOpen(true)}
-        className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+        aria-label="Open menu"
+        className="-ml-2 cursor-pointer p-2 lg:hidden"
       >
-        <FiMenu className="w-6 h-6 text-gray-600" />
+        <FiMenu className="h-6 w-6" />
       </button>
 
-      {/* Search - responsive width */}
-      <div className="relative flex-1 max-w-md lg:max-w-none mx-2 lg:mx-0" ref={searchContainerRef}>
-        <FiSearch className="absolute top-1/2 left-3 sm:left-4 -translate-y-1/2 text-gray-400 w-4 h-4 sm:w-5 sm:h-5" />
+      <div className="relative min-w-0 max-w-xl flex-1" ref={searchContainerRef}>
+        <FiSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/70" />
         <input
           type="text"
-          placeholder="Search..."
-          className="w-full h-10 sm:h-12 pl-10 sm:pl-12 pr-8 sm:pr-10 bg-gray-50/50 border border-gray-200/60 rounded-full focus:bg-white shadow-sm hover:shadow-md transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 text-sm"
+          aria-label="Find a form to add a record"
+          placeholder="Find a form"
+          className="h-11 w-full pl-10 pr-10 text-sm"
           ref={inputRef}
           value={query}
           onChange={handleChange}
@@ -227,135 +225,81 @@ export default function Header({ setMobileMenuOpen }) {
         />
         {query && (
           <button
+            type="button"
+            aria-label="Clear search"
             onClick={() => {
               setQuery('');
               setIsOpen(false);
               setActiveIndex(0);
               inputRef.current?.focus();
             }}
-            className="absolute top-1/2 right-2 sm:right-3 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+            className="absolute right-0 top-0 flex h-11 w-11 cursor-pointer items-center justify-center text-ink/70 hover:text-ink"
           >
-            <FiX className="w-4 h-4" />
+            <FiX className="h-4 w-4" />
           </button>
         )}
         {isOpen && (
-          <div className="absolute z-20 mt-2 w-full rounded-2xl border border-gray-200 bg-white shadow-xl overflow-hidden">
-            <div className="px-4 pt-3 pb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-              Add forms
-            </div>
+          <div className="absolute z-20 mt-2 w-full border border-ink bg-sheet">
             {filteredRoutes.length === 0 ? (
-              <div className="px-4 py-6 text-sm text-gray-500">
-                No forms found for "{query.trim()}".
-              </div>
+              <p className="px-4 py-5 text-sm text-ink/75">No forms found for “{query.trim()}”.</p>
             ) : (
               <ul className="max-h-80 overflow-y-auto">
                 {filteredRoutes.map((item, index) => (
                   <li key={item.path}>
                     <button
                       type="button"
-                      className={`flex w-full items-start gap-3 px-4 py-3 text-left transition ${index === activeIndex ? 'bg-indigo-50' : 'hover:bg-gray-50'
-                        }`}
+                      className={`w-full cursor-pointer px-4 py-2.5 text-left ${index === activeIndex ? 'bg-ink/8' : ''}`}
                       onMouseEnter={() => setActiveIndex(index)}
                       onMouseDown={(event) => {
                         event.preventDefault();
                         handleNavigate(item);
                       }}
                     >
-                      <span className={`mt-1 rounded-full border p-2 ${index === activeIndex ? 'border-indigo-300 bg-white text-indigo-600' : 'border-gray-200 bg-gray-100 text-gray-500'}`}>
-                        <FiPlus className="h-4 w-4" />
-                      </span>
-                      <span className="flex flex-col">
-                        <span className="text-sm font-semibold text-gray-800">{item.label}</span>
-                        <span className="text-xs uppercase tracking-wide text-indigo-500">{item.category}</span>
-                        <span className="text-xs text-gray-400">{item.path}</span>
-                      </span>
+                      <span className="block text-sm font-medium">{item.label}</span>
+                      <span className="block text-label text-ink/70">{item.category}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            <div className="px-4 py-2 text-xs text-gray-400 border-t bg-gray-50">
-              Tip: Press / to focus, Enter to open the highlighted form.
-            </div>
+            <p className="border-t border-ink/20 px-4 py-2 text-label text-ink/70">
+              Press / to search, Enter to open the highlighted form.
+            </p>
           </div>
         )}
       </div>
 
-      {/* Right side actions */}
-      <div className="flex items-center space-x-3 sm:space-x-6">
+      <div className="ml-auto flex items-center gap-2 sm:gap-5">
         {scopeIsActive && (
-          <Link
-            to="/app"
-            className="hidden xl:inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
-            title="Change filters on Dashboard"
-          >
-            Session: {academicYear === 'All' ? 'All Years' : academicYear}
-            {' · '}
-            Branch: {departmentLabel}
-          </Link>
+          <Link to="/app" className="at-link hidden text-sm xl:inline" title="Change filters on Dashboard">{scopeLabel}</Link>
         )}
         <NotificationBell />
-        
-        {/* Profile section - responsive */}
+
         <div className="relative profile-dropdown">
           <button
             type="button"
             onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-            className="flex items-center space-x-2 sm:space-x-3 p-1.5 rounded-xl hover:bg-indigo-50/50 transition-all duration-300 border border-transparent hover:border-indigo-100 hover:shadow-sm"
+            aria-expanded={profileDropdownOpen}
+            className="flex min-h-11 cursor-pointer items-center gap-2 text-left text-sm"
           >
-            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center shadow-md ring-2 ring-white">
-              <FiUser className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-            </div>
-            <div className="hidden sm:block text-left">
-              <div className="font-semibold text-sm text-gray-900 truncate max-w-[120px]">{displayName}</div>
-              <div className={`text-xs font-medium ${roleBadgeClass} inline-block px-2 py-0.5 rounded-full`}>
-                {roleLabel}
-              </div>
-            </div>
-            <FiChevronDown className={`hidden sm:block w-4 h-4 text-gray-500 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+            <span className="hidden sm:block">
+              <span className="block max-w-[180px] truncate font-medium">{displayName}</span>
+              <span className="block text-label text-ink/75">{roleLabel}</span>
+            </span>
+            <span className="font-medium sm:hidden">Account</span>
+            <FiChevronDown className={`h-4 w-4 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Profile dropdown */}
           {profileDropdownOpen && (
-            <div className="absolute right-0 mt-2 w-64 sm:w-72 rounded-2xl border border-gray-200 bg-white shadow-xl overflow-hidden z-50">
-              <div className="p-4 bg-gradient-to-r from-indigo-50 to-violet-50 border-b border-gray-100">
-                <div className="flex items-center space-x-3">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center shadow-md">
-                    <FiUser className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-gray-900 truncate">{displayName}</div>
-                    <div className="text-xs text-gray-500 truncate">{email || teacherId || 'Guest'}</div>
-                    <div className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${roleBadgeClass}`}>
-                      {roleLabel}
-                    </div>
-                  </div>
-                </div>
+            <div className="absolute right-0 z-50 mt-2 w-64 border border-ink bg-sheet text-sm">
+              <div className="border-b border-ink/20 p-4">
+                <p className="truncate font-medium">{displayName}</p>
+                <p className="text-ink/75">{roleLabel}</p>
+                {scopeIsActive && <Link to="/app" className="at-link mt-2 inline-block">{scopeLabel}</Link>}
               </div>
-              <div className="p-2">
-                {scopeIsActive && (
-                  <Link
-                    to="/app"
-                    className="flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
-                  >
-                    <span className="text-xs text-gray-500">
-                      Session: {academicYear === 'All' ? 'All Years' : academicYear}
-                    </span>
-                    <span className="mx-2 text-gray-300">·</span>
-                    <span className="text-xs text-gray-500">
-                      Branch: {departmentLabel}
-                    </span>
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                >
-                  <FiLogOut className="w-4 h-4" />
-                  Sign out
-                </button>
-              </div>
+              <button type="button" onClick={handleLogout} className="w-full cursor-pointer px-4 py-3 text-left font-medium hover:bg-ink/6">
+                Sign out
+              </button>
             </div>
           )}
         </div>

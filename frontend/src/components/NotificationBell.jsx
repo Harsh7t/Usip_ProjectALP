@@ -241,29 +241,28 @@ const NotificationBell = () => {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={handleToggle}
-                className="p-2.5 rounded-full hover:bg-gray-100/80 transition-all relative backdrop-blur-sm shadow-sm border border-gray-200/50 bg-white/50"
+                className="relative cursor-pointer border border-ink/25 p-2.5 transition-colors duration-200 hover:border-ink"
                 aria-label="Notifications"
             >
                 <FiBell className="w-5 h-5 text-gray-700" />
                 {unreadCount > 0 && (
-                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-[10px] font-bold leading-none text-white transform translate-x-1/3 -translate-y-1/4 bg-gradient-to-br from-red-400 to-rose-600 rounded-full shadow-md shadow-red-200">
+                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-[10px] font-bold leading-none text-white transform translate-x-1/3 -translate-y-1/4 bg-oxblood">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 mt-3 w-96 bg-white/90 backdrop-blur-2xl rounded-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] border border-white/60 z-50 animate-in fade-in zoom-in duration-200 origin-top-right overflow-hidden">
-                    <div className="bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-600 px-5 py-4 flex justify-between items-center relative overflow-hidden">
-                        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay pointer-events-none"></div>
-                        <h3 className="font-bold text-white text-lg relative z-10 flex items-center gap-2">
-                            <FiBell className="w-5 h-5 text-indigo-100" /> Notifications
+                <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96 z-50 overflow-hidden border border-ink bg-sheet">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/60 px-5 py-4">
+                        <h3 className="text-lg font-semibold text-ink">
+                            Notifications
                         </h3>
-                        <div className="flex items-center gap-3 relative z-10">
+                        <div className="flex items-center gap-4">
                             {unreadCount > 0 && (
                                 <button
                                     onClick={markAllRead}
-                                    className="text-xs bg-white/20 hover:bg-white/30 text-white px-2.5 py-1.5 rounded-lg font-medium transition-colors backdrop-blur-sm border border-white/20"
+                                    className="at-link text-sm"
                                 >
                                     Mark all read
                                 </button>
@@ -271,7 +270,7 @@ const NotificationBell = () => {
                             {notifications.length > 0 && (
                                 <button
                                     onClick={handleClearAll}
-                                    className="text-xs bg-white/10 hover:bg-red-500/80 text-white px-2 py-1.5 rounded-lg font-medium transition-colors backdrop-blur-sm"
+                                    className="at-link text-sm"
                                 >
                                     Clear all
                                 </button>
@@ -279,7 +278,7 @@ const NotificationBell = () => {
                         </div>
                     </div>
 
-                    <div className="max-h-[450px] overflow-y-auto bg-gradient-to-b from-gray-50/50 to-white">
+                    <div className="max-h-[450px] overflow-y-auto">
                         {loading && notifications.length === 0 ? (
                             <div className="p-10 text-center text-gray-400 animate-pulse">
                                 <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-3"></div>
@@ -310,10 +309,7 @@ const NotificationBell = () => {
                                                 <div className="mt-1 flex-shrink-0 relative">
                                                     {getTypeIcon(n.type)}
                                                     {!n.isRead && (
-                                                        <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                                                            <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-500 border-2 border-white"></span>
-                                                        </span>
+                                                        <span className="sr-only">Unread</span>
                                                     )}
                                                 </div>
                                                 <div className="flex-1 min-w-0">
@@ -324,8 +320,8 @@ const NotificationBell = () => {
                                                         <button
                                                             type="button"
                                                             onClick={(event) => handleDeleteNotification(n, event)}
-                                                            className="rounded-lg p-1.5 text-gray-300 hover:bg-red-50 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all duration-200"
-                                                            title="Delete notification"
+                                                            className="cursor-pointer p-1.5 text-ink/60 transition-colors duration-200 hover:text-status-bad"
+                                                            title="Delete notification" aria-label="Delete notification"
                                                         >
                                                             <FiTrash2 className="h-4 w-4" />
                                                         </button>

@@ -98,7 +98,7 @@ export default function AparLogin({ loginData, setLoginData }) {
   return (
     <LoginLayout
       variant="apar"
-      subtitle="Annual Performance Appraisal - sign in with your institutional email."
+      subtitle="Annual performance appraisal. Sign in with your institutional email."
     >
       <form className="space-y-5" onSubmit={handleSubmit}>
         <LoginField label="Email address" htmlFor="email" variant="apar">
@@ -153,12 +153,12 @@ export default function AparLogin({ loginData, setLoginData }) {
           </select>
         </LoginField>
 
-        {localError && <p className="login-error">{localError}</p>}
+        {localError && <p role="alert" className="border-l-2 border-status-bad pl-3 text-sm font-medium text-status-bad">{localError}</p>}
 
         <button
           type="submit"
           disabled={status === 'loading' || !isEmailValidLive || aparRoleOptions.length === 0}
-          className="login-submit bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 focus:ring-emerald-500"
+          className="at-btn at-btn-primary w-full"
         >
           {status === 'loading' ? 'Signing in...' : 'Sign in to APAR'}
         </button>

@@ -955,9 +955,6 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
             {/* Header & Score Badge */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 border-b border-gray-100 pb-4">
                 <h3 className="text-xl font-bold text-gray-800 flex items-center">
-                    <span className="bg-indigo-100 text-indigo-700 p-2 rounded-lg mr-3">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                    </span>
                     Part II - SELF APPRAISAL (Teaching)
                 </h3>
             </div>
@@ -1082,7 +1079,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                                 </div>
                                 {!readOnly && (
                                     <div className="p-4 bg-gray-50 border-t">
-                                        <button type="button" onClick={handleStartAddCourse} className="bg-indigo-600 text-white rounded-lg px-4 py-2 hover:bg-indigo-700 shadow-sm transition-colors flex items-center font-medium text-sm">
+                                        <button type="button" onClick={handleStartAddCourse} className="at-btn at-btn-primary">
                                             <FiPlus className="mr-1.5" /> Add Course
                                         </button>
                                     </div>
@@ -1170,7 +1167,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
 
                                 <div className="flex justify-end space-x-3 mt-4">
                                     <button type="button" onClick={() => { setEditingCourseIndex(null); setTempCourse(null); }} className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors">Cancel</button>
-                                    <button type="button" onClick={handleSaveCourse} className="px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg font-medium transition-colors shadow-sm">Save Course</button>
+                                    <button type="button" onClick={handleSaveCourse} className="at-btn at-btn-primary">Save Course</button>
                                 </div>
                             </div>
                         )}

@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   FiPlus, FiFilter, FiX, FiCalendar, FiArrowRight,
-  FiColumns, FiArrowUp, FiArrowDown, FiCheck, FiEye, FiEyeOff,
-  FiRotateCcw, FiDownload, FiMenu, FiFileText, FiEdit2, FiTrash2
+  FiColumns, FiArrowDown, FiCheck,
+  FiRotateCcw, FiDownload, FiMenu, FiEdit2, FiTrash2
 } from 'react-icons/fi';
 import { toast } from 'sonner';
 import * as Services from '../services';
@@ -294,7 +294,7 @@ const ColumnManager = ({ columns, defaultColumns, setColumns, onClose }) => {
 
   return (
     <div
-      className="absolute top-full right-0 mt-2 z-50 w-80 bg-white rounded-xl shadow-xl border border-gray-200 ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-200"
+      className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute top-full right-0 mt-2 z-50 w-80 border border-ink bg-white animate-in fade-in slide-in-from-top-2 duration-200"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100">
@@ -345,7 +345,7 @@ const ColumnManager = ({ columns, defaultColumns, setColumns, onClose }) => {
         <div className="flex space-x-2">
           <button
             onClick={handleApply}
-            className="px-3 py-2 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 shadow-sm"
+            className="at-btn at-btn-primary"
           >
             Apply
           </button>
@@ -498,7 +498,7 @@ const FilterSection = ({ columns, pendingFilters, setPendingFilters, onApply, on
 
   return (
     <div
-      className="absolute top-full right-0 mt-2 z-50 w-[90vw] max-w-[800px] bg-white rounded-xl shadow-xl border border-gray-200 ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-200"
+      className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute top-full right-0 mt-2 z-50 w-[90vw] max-w-[800px] border border-ink bg-white animate-in fade-in slide-in-from-top-2 duration-200"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100">
@@ -527,13 +527,13 @@ const FilterSection = ({ columns, pendingFilters, setPendingFilters, onApply, on
       <div className="bg-gray-50 px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row justify-between gap-2 sm:gap-3 border-t border-gray-100 rounded-b-xl">
         <button
           onClick={onClear}
-          className="w-full sm:w-auto px-4 py-2 bg-white border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-offset-1 focus:ring-gray-200 transition-all"
+          className="at-btn w-full sm:w-auto"
         >
           Clear All
         </button>
         <button
           onClick={() => { onApply(); onClose(); }}
-          className="w-full sm:w-auto px-4 py-2 bg-indigo-600 border border-transparent rounded-lg text-xs sm:text-sm font-medium text-white hover:bg-indigo-700 shadow-sm hover:shadow-md focus:ring-2 focus:ring-offset-1 focus:ring-indigo-500 transition-all"
+          className="at-btn at-btn-primary w-full sm:w-auto"
         >
           Apply Filters
         </button>
@@ -810,41 +810,29 @@ export default function TablePage({ config }) {
 
 
       <div className="max-w-6xl mx-auto px-2 sm:px-0">
-        <div className="table-page-header mb-4 sm:mb-6 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-          <div className="w-full md:w-auto">
-            <span className="form-page-badge text-[10px] sm:text-xs">Data table</span>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 md:text-4xl">{title}</h1>
+        <div className="mb-6 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <h1>{title}</h1>
             {scopeIsActive && (
-              <p className="mt-2 text-[10px] sm:text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-2 sm:px-3 py-1.5 inline-flex items-center gap-1 sm:gap-2 flex-wrap">
-                <FiFilter size={10} className="sm:size-12" />
-                <span className="hidden sm:inline">Dashboard scope: Session</span>
-                <span className="sm:hidden">Session</span>
-                {academicYear === 'All' ? 'All Years' : academicYear}
-                <span className="hidden sm:inline">|</span>
-                <span className="sm:hidden">·</span>
-                <span className="hidden sm:inline">Branch</span>
-                {departmentId === 'All' ? 'All Departments' : departmentId}
-                {departmentLocked && <span>(locked)</span>}
-                <span className="text-indigo-500">
-                  — {filteredItems.length}/{items.length}
-                </span>
+              <p className="mt-2 text-sm text-ink/80">
+                Showing {filteredItems.length} of {items.length} records for {academicYear === 'All' ? 'all years' : academicYear}, {departmentId === 'All' ? 'all departments' : departmentId}{departmentLocked && ' (your department)'}
               </p>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-4 md:mt-0">
+          <div className="flex flex-wrap items-center gap-2">
 
             {/* Export Menu */}
             <div className="relative">
               <button
                 onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
                 disabled={loading || filteredItems.length === 0}
-                className="table-toolbar-btn disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
+                className="at-btn"
               >
                 <FiDownload />
-                <span className="hidden sm:inline">Export</span>
+                Export
               </button>
               {isExportMenuOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 ring-1 ring-black/5 border border-gray-100">
+                <div className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute right-0 mt-2 z-50 w-48 border border-ink bg-white py-1">
                   <button
                     onClick={handleExportExcel}
                     className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600"
@@ -859,10 +847,10 @@ export default function TablePage({ config }) {
             <div className="relative">
               <button
                 onClick={toggleColumnManager}
-                className={`table-toolbar-btn ${isColumnManagerVisible ? 'table-toolbar-btn-active' : ''} text-xs sm:text-sm`}
+                className={`at-btn ${isColumnManagerVisible ? 'bg-ink/10' : ''}`}
               >
                 <FiColumns />
-                <span className="hidden sm:inline">Columns</span>
+                Columns
               </button>
               {isColumnManagerVisible && (
                 <ColumnManager
@@ -877,11 +865,10 @@ export default function TablePage({ config }) {
             <div className="relative">
               <button
                 onClick={toggleFilterBar}
-                className={`table-toolbar-btn ${Object.keys(filters).length > 0 ? 'table-toolbar-btn-active' : ''} text-xs sm:text-sm`}
+                className={`at-btn ${Object.keys(filters).length > 0 ? 'bg-ink/10' : ''}`}
               >
                 <FiFilter />
-                <span className="hidden sm:inline">Filter {Object.keys(filters).length > 0 && `(${Object.keys(filters).length})`}</span>
-                <span className="sm:hidden">{Object.keys(filters).length > 0 ? `(${Object.keys(filters).length})` : 'Filter'}</span>
+                Filter{Object.keys(filters).length > 0 && ` (${Object.keys(filters).length})`}
               </button>
               {isFilterVisible && (
                 <FilterSection
@@ -898,11 +885,10 @@ export default function TablePage({ config }) {
             {addPath && (
               <Link
                 to={addPath}
-                className="flex items-center space-x-2 px-3 sm:px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-sm text-xs sm:text-sm"
+                className="at-btn at-btn-primary"
               >
                 <FiPlus />
-                <span className="hidden sm:inline">Add {title}</span>
-                <span className="sm:inline">Add</span>
+                Add record
               </Link>
             )}
           </div>
@@ -913,7 +899,7 @@ export default function TablePage({ config }) {
         ) : error ? (
           <div className="text-center p-10 bg-red-50 text-red-700 rounded-lg shadow-sm border border-red-100">{error}</div>
         ) : (
-          <div className="data-table-wrapper audit-table-container">
+          <div className="data-table-wrapper">
             <div className="data-table-scroll relative">
               <table className="data-table">
                 <thead>
@@ -936,6 +922,7 @@ export default function TablePage({ config }) {
                                     onClick={() => handleEditItem(getNestedValue(item, keyAccessor))}
                                     className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50"
                                     title="Edit"
+                                    aria-label="Edit"
                                   >
                                     <FiEdit2 size={16} />
                                   </button>
@@ -945,6 +932,7 @@ export default function TablePage({ config }) {
                                     onClick={() => handleDeleteItem(getNestedValue(item, keyAccessor))}
                                     className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
                                     title="Delete"
+                                    aria-label="Delete"
                                   >
                                     <FiTrash2 size={16} />
                                   </button>
@@ -962,12 +950,6 @@ export default function TablePage({ config }) {
                     <tr>
                       <td colSpan={visibleColumns.length || 1} className="data-table-empty">
                         <div className="flex flex-col items-center justify-center py-8">
-                          <div className="relative mb-4">
-                            <div className="absolute inset-0 bg-indigo-100 rounded-full blur-xl opacity-60 animate-pulse-soft"></div>
-                            <div className="relative bg-gradient-to-br from-indigo-50 to-white border border-indigo-100/50 p-4 rounded-2xl shadow-sm">
-                              <FiFilter className="w-8 h-8 text-indigo-400" />
-                            </div>
-                          </div>
                           <h3 className="text-lg font-semibold text-gray-800 mb-1">No {title} found</h3>
                           <p className="text-sm text-gray-500 max-w-sm mx-auto">
                             {Object.keys(filters).length > 0 
@@ -977,7 +959,7 @@ export default function TablePage({ config }) {
                           {Object.keys(filters).length > 0 && (
                             <button 
                               onClick={handleClearFilters} 
-                              className="mt-4 px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold rounded-lg transition-colors"
+                              className="at-btn mt-4"
                             >
                               Clear filters
                             </button>
@@ -994,7 +976,7 @@ export default function TablePage({ config }) {
       </div>
       {/* Delete Confirmation Modal */}
       {deleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 transform transition-all scale-100">
             <h3 className="text-xl font-bold text-gray-900 mb-2">Confirm Deletion</h3>
             <p className="text-gray-500 mb-6">
@@ -1003,13 +985,13 @@ export default function TablePage({ config }) {
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setDeleteModalOpen(false)}
-                className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors font-medium"
+                className="at-btn"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmDelete}
-                className="px-4 py-2 text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-md hover:shadow-lg transition-all font-medium"
+                className="at-btn at-btn-danger-solid"
               >
                 Delete
               </button>

@@ -138,7 +138,7 @@ const ObjectListField = ({ label, name, values = [], subFields = [], onChange, d
                     <button
                         type="button"
                         onClick={handleAddItem}
-                        className="flex items-center space-x-2 px-3 py-1 bg-green-600 text-white rounded text-sm"
+                        className="at-btn at-btn-primary"
                     >
                         <span>+ Add Item</span>
                     </button>

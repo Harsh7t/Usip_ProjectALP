@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { FiArrowLeft, FiPrinter, FiCheck, FiAlertCircle, FiFileText, FiGrid } from 'react-icons/fi';
+import { FiCheck, FiAlertCircle } from 'react-icons/fi';
 import { Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType, BorderStyle, PageOrientation } from 'docx';
 import { saveAs } from 'file-saver';
 import * as XLSX from 'xlsx';
@@ -2273,61 +2273,31 @@ export default function AparForm() {
     );
 
     return (
-        <div className="apar-page-bg min-h-screen py-8 px-4 sm:px-6 lg:px-8 print:p-0 print:bg-white relative overflow-hidden">
-            {/* Decorative Premium Background */}
-            <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0 print:hidden">
-                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/10 rounded-full blur-[120px]"></div>
-                <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-500/10 rounded-full blur-[120px]"></div>
-                <div className="absolute top-[40%] right-[10%] w-[20%] h-[20%] bg-emerald-500/5 rounded-full blur-[100px]"></div>
-            </div>
-            
-            <div className="max-w-7xl mx-auto mb-8 relative z-50 print:hidden">
-                <div className="flex flex-col sm:flex-row justify-between items-center bg-white/80 backdrop-blur-md px-6 py-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white gap-4">
-                    <button
-                        onClick={() => {
-                            if (activeRole === 'Officer (Graded)') {
-                                navigate('/apar/dashboard');
-                            } else {
-                                navigate('/apar/reporting');
-                            }
-                        }}
-                        className="flex items-center gap-2 text-gray-600 hover:text-indigo-600 font-semibold transition-all hover:-translate-x-1 group"
-                    >
-                        <div className="p-1.5 bg-gray-100 rounded-lg group-hover:bg-indigo-50 transition-colors">
-                            <FiArrowLeft className="w-4 h-4" />
-                        </div>
-                        Back to Dashboard
-                    </button>
-                    <div className="flex items-center gap-3">
-                        <NotificationBell />
-                        <div className="h-6 w-px bg-gray-200 mx-1 hidden sm:block"></div>
-                        <button
-                            onClick={handlePrint}
-                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-bold rounded-xl shadow-md shadow-indigo-200 hover:shadow-lg hover:-translate-y-0.5 active:scale-95 transition-all"
-                        >
-                            <FiPrinter className="w-4 h-4" /> Print
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleExportWord}
-                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-200 hover:shadow-lg hover:-translate-y-0.5 active:scale-95 transition-all"
-                        >
-                            <FiFileText className="w-4 h-4" /> Word
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleExportExcel}
-                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-bold rounded-xl shadow-md shadow-emerald-200 hover:shadow-lg hover:-translate-y-0.5 active:scale-95 transition-all"
-                        >
-                            <FiGrid className="w-4 h-4" /> Excel
-                        </button>
-                        <div className="h-6 w-px bg-gray-200 mx-1 hidden sm:block"></div>
-                        <ProfileDropdown />
-                    </div>
+        <div className="min-h-screen px-4 py-5 sm:px-6 lg:px-8 print:bg-white print:p-0">
+            <div className="relative z-60 mx-auto mb-6 flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (activeRole === 'Officer (Graded)') {
+                            navigate('/apar/dashboard');
+                        } else {
+                            navigate('/apar/reporting');
+                        }
+                    }}
+                    className="at-link text-sm"
+                >
+                    Back to Dashboard
+                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={handlePrint} className="at-btn">Print</button>
+                    <button type="button" onClick={handleExportWord} className="at-btn">Word</button>
+                    <button type="button" onClick={handleExportExcel} className="at-btn">Excel</button>
+                    <NotificationBell />
+                    <ProfileDropdown />
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto bg-white/90 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white/60 rounded-3xl overflow-hidden p-6 sm:p-10 print:shadow-none print:border-none print:bg-white print:p-0 transition-all duration-300 relative z-10">
+            <div className="at-sheet relative z-10 mx-auto max-w-7xl p-5 sm:p-10 print:border-none print:bg-white print:p-0">
                 {viewMode === 'list' && (activeRole === 'Reporting Officer' || activeRole === 'Reviewing Officer') ? (
                     <>
                         <div>
@@ -2374,7 +2344,7 @@ export default function AparForm() {
                                     </ul>
                                 )}
                                 <div className="mt-4 flex gap-3">
-                                    <button type="button" onClick={() => navigate('/apar/profile')} className="px-4 py-2 rounded-md bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Go to Profile</button>
+                                    <button type="button" onClick={() => navigate('/apar/profile')} className="at-btn at-btn-primary">Go to Profile</button>
                                     <button type="button" onClick={recheckProfile} disabled={profileGate.loading} className="px-4 py-2 rounded-md bg-gray-100 text-gray-800 text-sm font-semibold hover:bg-gray-200 disabled:opacity-60">{profileGate.loading ? 'Checking…' : 'Recheck'}</button>
                                 </div>
                             </div>
@@ -2383,16 +2353,16 @@ export default function AparForm() {
                             <div role="alert" className="p-6 mb-6 border border-red-200 bg-red-50 rounded-lg">
                                 <h3 className="text-lg font-semibold text-red-800 mb-2">Your APAR form could not be loaded</h3>
                                 <p className="text-sm text-red-800">{formLoadError}</p>
-                                <button type="button" onClick={() => fetchFormData(gradedId, selectedAy)} className="mt-4 px-4 py-2 rounded-md bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Try again</button>
+                                <button type="button" onClick={() => fetchFormData(gradedId, selectedAy)} className="at-btn at-btn-primary mt-4">Try again</button>
                             </div>
                         )}
                         {(!(activeRole === 'Officer (Graded)') || ((!profileGate.checked || profileGate.ok) && !formLoadError)) && (
                         <>
-                        <div className="border-b-2 border-gray-200 pb-6 mb-8">
-                            <div className="flex items-center justify-center gap-6 mb-6">
+                        <div className="mb-8 print:border-b-2 print:border-gray-200 print:pb-6">
+                            <div className="mb-6 flex flex-col items-center justify-center gap-x-6 gap-y-3 sm:flex-row print:flex-row">
                                 <img src="/dtu_logo.jpeg" alt="DTU Logo" className="h-28 w-auto object-contain" />
                                 <div className="text-center">
-                                    <h1 className="text-2xl font-bold text-gray-900 uppercase">Delhi Technological University</h1>
+                                    <h1 className="at-title text-headline print:font-sans print:text-2xl print:font-bold print:uppercase">Delhi Technological University</h1>
                                     <p className="text-sm text-gray-600 mt-1">Estd. By Govt. of NCT of Delhi vide Act 6 of 2009</p>
                                     <p className="text-sm text-gray-600">(Formerly: Delhi College of Engineering)</p>
                                     <p className="text-sm text-gray-600">Shahbad Daulatpur, Bawana Road, Delhi -110042</p>
@@ -2400,75 +2370,65 @@ export default function AparForm() {
                             </div>
 
                             <div className="text-center">
-                                <h2 className="text-xl font-bold text-gray-800 uppercase">Annual Performance Assessment Report Form</h2>
+                                <h2 className="at-title text-chapter print:font-sans print:text-xl print:font-bold print:uppercase">Annual Performance Assessment Report Form</h2>
                                 <p className="text-md font-medium text-gray-700 mt-2">For Professor/ Associate Professor/ Assistant Professor</p>
                             </div>
                         </div>
 
-                        <div className="mb-8 print:hidden sticky top-0 z-50 bg-white/90 backdrop-blur-md py-4 px-2 sm:px-6 rounded-xl shadow-sm border border-gray-100 transition-all duration-300 mt-[-1rem]">
-                            <div className="flex justify-between mb-2">
-                                <span className="text-xs font-bold inline-block py-1 px-3 uppercase rounded-full text-indigo-700 bg-indigo-100 tracking-wide">
-                                    Step {currentStep} of {totalSteps}: {getStepTitle(currentStep)}
-                                </span>
-                                <span className="text-xs font-bold inline-block py-1 px-2 uppercase text-indigo-600">
-                                    {Math.round(((currentStep - 1) / totalSteps) * 100)}% Completed
-                                </span>
-                            </div>
-                            <div className="flex w-full h-2.5 bg-gray-100 rounded-full overflow-hidden shadow-inner">
-                                <div
-                                    className="flex flex-col justify-center overflow-hidden bg-indigo-500 text-xs text-white text-center whitespace-nowrap transition-all duration-500 ease-out"
-                                    style={{ width: `${(currentStep / totalSteps) * 100}%` }}
-                                ></div>
-                            </div>
-                            <div className="hidden sm:flex justify-between mt-4">
+                        <nav aria-label="Form sections" className="sticky top-0 z-50 -mx-5 mb-8 border-y border-ink/20 bg-sheet px-5 sm:-mx-10 sm:px-10 print:hidden">
+                            <p className="py-3 font-medium sm:hidden">
+                                Step {currentStep} of {totalSteps}: {getStepTitle(currentStep)}
+                            </p>
+                            <ol className="hidden sm:flex">
                                 {Array.from({ length: totalSteps }, (_, i) => i + 1).map((step) => (
-                                    <div 
-                                        key={step} 
-                                        onClick={() => handleStepClick(step)}
-                                        className={`flex flex-col items-center cursor-pointer hover:-translate-y-1 transition-all duration-300 ${step <= currentStep ? 'text-indigo-600' : 'text-gray-400'}`}
-                                    >
-                                        <div className={`rounded-full h-10 w-10 flex items-center justify-center border-2 transition-all duration-300 shadow-sm ${step === currentStep ? 'border-indigo-600 bg-indigo-600 text-white ring-4 ring-indigo-100' : step < currentStep ? 'border-indigo-600 bg-indigo-50 text-indigo-600' : 'border-gray-200 bg-white'}`}>
-                                            {step < currentStep ? <FiCheck size={20} /> : <span className="font-semibold">{step}</span>}
-                                        </div>
-                                        <div className={`text-xs mt-2 text-center font-semibold ${step === currentStep ? 'text-indigo-700' : ''}`}>{getStepTitle(step)}</div>
-                                    </div>
+                                    <li key={step} className="flex-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleStepClick(step)}
+                                            aria-current={step === currentStep ? 'step' : undefined}
+                                            className={`-mt-px flex h-full w-full cursor-pointer items-baseline gap-2.5 border-t-3 py-3 pr-3 text-left text-sm transition-colors duration-200 hover:text-oxblood ${step === currentStep ? 'border-oxblood font-medium text-ink' : step < currentStep ? 'border-ink/60 text-ink/80' : 'border-transparent text-ink/70'}`}
+                                        >
+                                            <span className={`at-title text-2xl leading-none ${step === currentStep ? 'text-oxblood' : ''}`}>{step}</span>
+                                            {getStepTitle(step)}
+                                        </button>
+                                    </li>
                                 ))}
-                            </div>
-                        </div>
+                            </ol>
+                        </nav>
 
                         <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
                             <div id="apar-step-1" className={currentStep === 1 ? 'block animate-fade-in' : 'hidden print:block'}>
-                                <div className="shadow-xl rounded-2xl overflow-hidden bg-white">
-                                    <div className="px-6 pt-4">
-                                        <button onClick={() => setPersonalOpen(p => !p)} className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition-colors mb-3 flex items-center">
+                                <div>
+                                    <div>
+                                        <button type="button" onClick={() => setPersonalOpen(p => !p)} className="at-link mb-3 text-sm">
                                             {personalOpen ? 'Hide' : 'Show'} Personal Data
                                         </button>
                                     </div>
-                                    {personalOpen && <div className="border-t border-gray-100"><PartIPersonal personal={formData.personal} onChange={handlePersonalChange} readOnly={isReadOnlyMode()} departments={departments} qualifications={formData.profileQualifications} /></div>}
+                                    {personalOpen && <div><PartIPersonal personal={formData.personal} onChange={handlePersonalChange} readOnly={isReadOnlyMode()} departments={departments} qualifications={formData.profileQualifications} /></div>}
                                 </div>
                             </div>
 
                             <div id="apar-step-2" className={currentStep === 2 ? 'block animate-fade-in' : 'hidden print:block'}>
-                                <div className="shadow-xl rounded-2xl overflow-hidden bg-white">
+                                <div>
                                     <PartII formData={formData} academicYear={activeAparAcademicYear} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateAssessment={updateAssessment} updateField={updateField} readOnly={isReadOnlyMode()} triggerSave={(nextData) => handleSaveDraft(true, nextData)} />
                                 </div>
                             </div>
 
                             <div id="apar-step-3" className={currentStep === 3 ? 'block animate-fade-in' : 'hidden print:block'}>
-                                <div className="shadow-xl rounded-2xl overflow-hidden bg-white">
+                                <div>
                                     <PartIII formData={formData} academicYear={activeAparAcademicYear} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateField={updateField} readOnly={isReadOnlyMode()} onSaveMonthly={handleSaveMonthly} />
                                 </div>
                             </div>
 
                             <div id="apar-step-4" className={currentStep === 4 ? 'block animate-fade-in' : 'hidden print:block'}>
-                                <div className="shadow-xl rounded-2xl overflow-hidden bg-white">
+                                <div>
                                     <PartIV formData={formData} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateField={updateField} readOnly={isReadOnlyMode()} />
                                 </div>
                             </div>
 
                             {(activeRole === 'Reporting Officer' || activeRole === 'Reviewing Officer') && (
                                 <div id="apar-step-5" className={currentStep === 5 ? 'block animate-fade-in' : 'hidden print:block'}>
-                                    <div className="shadow-xl rounded-2xl overflow-hidden bg-white">
+                                    <div>
                                         <PartV formData={formData} updateAssessment={updateAssessment} activeRole={activeRole} formStatus={formStatus} />
                                     </div>
                                 </div>
@@ -2476,15 +2436,15 @@ export default function AparForm() {
 
                             {activeRole === 'Reviewing Officer' && (
                                 <div id="apar-step-6" className={currentStep === 6 ? 'block animate-fade-in' : 'hidden print:block'}>
-                                    <div className="shadow-xl rounded-2xl overflow-hidden bg-white">
+                                    <div>
                                         <PartVIRemarks formData={formData} updateRemarks={updateRemarks} formStatus={formStatus} />
                                     </div>
                                 </div>
                             )}
 
                             <div id={`apar-step-${totalSteps}`} className={currentStep === totalSteps ? 'block animate-fade-in' : 'hidden print:block'}>
-                                <div className="shadow-xl rounded-2xl overflow-hidden bg-white p-8">
-                                    <h3 className="text-xl font-bold text-gray-800 mb-6 border-b border-gray-100 pb-4">One Final Check</h3>
+                                <div>
+                                    <h3 className="at-title mb-6 border-b border-ink/20 pb-4 text-chapter">One Final Check</h3>
                                     <p className="text-sm text-gray-600 mb-6">
                                         {activeRole === 'Reporting Officer' || activeRole === 'Reviewing Officer'
                                             ? "Please review your entries. By submitting, you confirm the details are final."
@@ -2546,24 +2506,24 @@ export default function AparForm() {
                             </div>
 
                             {(
-                                <div className="flex justify-between items-center mt-8 pt-6 border-t border-gray-200 print:hidden">
+                                <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-ink/20 pt-6 print:hidden">
                                     <button
                                         type="button"
                                         onClick={prevStep}
                                         disabled={currentStep === 1}
-                                        className={`px-6 py-2 border rounded-md text-sm font-medium flex items-center shadow-sm ${currentStep === 1 ? 'border-gray-200 text-gray-400 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+                                        className="at-btn"
                                     >
-                                        <FiArrowLeft className="mr-2" /> Previous
+                                        Previous
                                     </button>
 
-                                    <div className="flex gap-4">
+                                    <div className="flex flex-wrap gap-3">
                                         {(activeRole === 'Officer (Graded)' && ['Draft', 'Query Raised', 'Query Raised by Reporting officer', 'Query Raised by Reviewing officer', 'not_filled'].includes(formStatus || 'Draft')) && (
                                             <>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleSaveDraft(false)}
                                                     disabled={isSavingDraft}
-                                                    className={`px-6 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 flex items-center ${isSavingDraft ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                    className="at-btn"
                                                 >
                                                     {isSavingDraft ? 'Saving...' : 'Save Draft'}
                                                 </button>
@@ -2577,16 +2537,16 @@ export default function AparForm() {
                                                         <button
                                                             type="button"
                                                             onClick={() => handleReportingSubmit('Query Raised')}
-                                                            className="px-6 py-2 bg-yellow-500 text-white font-semibold rounded hover:bg-yellow-600 transition-colors flex items-center"
+                                                            className="at-btn"
                                                         >
                                                             Raise Query
                                                         </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => handleReportingSubmit('Forwarded by Reporting officer')}
-                                                            className="px-6 py-2 bg-green-600 text-white font-semibold rounded hover:bg-green-700 transition-colors flex items-center"
+                                                            className="at-btn at-btn-primary"
                                                         >
-                                                            <FiCheck className="mr-2" /> Verify & Forward
+                                                            Verify & Forward
                                                         </button>
                                                     </div>
                                                 )}
@@ -2596,16 +2556,16 @@ export default function AparForm() {
                                                         <button
                                                             type="button"
                                                             onClick={() => handleReviewingSubmit('Query Raised by Reviewing officer')}
-                                                            className="px-6 py-2 bg-yellow-500 text-white font-semibold rounded hover:bg-yellow-600 transition-colors flex items-center"
+                                                            className="at-btn"
                                                         >
                                                             Raise Query
                                                         </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => handleReviewingSubmit('Accepted by Reviewing officer')}
-                                                            className="px-8 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 flex items-center"
+                                                            className="at-btn at-btn-primary"
                                                         >
-                                                            <FiCheck className="mr-2" /> Submit Review
+                                                            Submit Review
                                                         </button>
                                                     </div>
                                                 )}
@@ -2613,7 +2573,7 @@ export default function AparForm() {
                                                 {activeRole === 'Officer (Graded)' && ['Draft', 'Query Raised', 'Query Raised by Reporting officer', 'Query Raised by Reviewing officer', 'not_filled'].includes(formStatus || 'Draft') && (
                                                     <button
                                                         type="button"
-                                                        className="px-8 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 flex items-center"
+                                                        className="at-btn at-btn-primary"
                                                         onClick={() => {
                                                             if (!certified) {
                                                                 toast.error('Please certify the form before submitting.');
@@ -2622,7 +2582,7 @@ export default function AparForm() {
                                                             requestSubmitConfirmation('officer');
                                                         }}
                                                     >
-                                                        <FiCheck className="mr-2" /> Submit APAR
+                                                        Submit APAR
                                                     </button>
                                                 )}
                                             </>
@@ -2630,7 +2590,7 @@ export default function AparForm() {
                                             <button
                                                 type="button"
                                                 onClick={nextStep}
-                                                className="px-8 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 flex items-center"
+                                                className="at-btn at-btn-primary"
                                             >
                                                 Next
                                             </button>
@@ -2668,7 +2628,7 @@ export default function AparForm() {
                             <button
                                 type="button"
                                 onClick={confirmSubmitAction}
-                                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                                className="at-btn at-btn-primary"
                             >
                                 Confirm Submit
                             </button>
@@ -2707,7 +2667,7 @@ export default function AparForm() {
                         <div className="bg-gray-50 px-6 py-4 flex flex-row-reverse gap-3 border-t border-gray-100">
                             <button
                                 onClick={confirmQuerySubmission}
-                                className="inline-flex justify-center rounded-lg border border-transparent shadow-sm px-5 py-2.5 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all"
+                                className="at-btn at-btn-danger-solid"
                             >
                                 Submit Query
                             </button>
@@ -2748,7 +2708,7 @@ export default function AparForm() {
                             <div className="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
                                 <button
                                     type="button"
-                                    className="inline-flex w-full justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 sm:ml-3 sm:w-auto"
+                                    className="at-btn at-btn-danger-solid w-full sm:ml-3 sm:w-auto"
                                     onClick={confirmDelete}
                                 >
                                     Delete

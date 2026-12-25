@@ -554,12 +554,7 @@
 import React, { useMemo, useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { 
-  FiUsers, FiBriefcase, FiPlusSquare, FiX, FiCheckCircle, 
-  FiActivity, FiBookOpen, FiFileText, FiAward, FiTrendingUp, 
-  FiClock, FiCalendar
-} from 'react-icons/fi';
-import { 
+import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Label, LabelList, Legend
 } from 'recharts';
@@ -570,112 +565,101 @@ import { dashboardService } from '../services/dashboard.service';
 import { iqacApprovalService } from '../services/iqacApproval.service.js';
 import { useIqacFilter } from '../context/IqacFilterContext.jsx';
 import { getSessionFilterOptions } from '../utils/academicYears.js';
+import { CHART_COLORS, CHART_MUTED, withChartColors } from '../utils/chartColors.js';
+import StatusTag from './atelier/StatusTag.jsx';
 import TablePage from './TablePage';
 
-const StatCard = ({ icon, label, value, subtext, trend, trendUp, color, onClick, isActive, hideArrow }) => {
-  const colorClasses = {
-    blue: 'bg-blue-600 text-white',
-    green: 'bg-emerald-500 text-white',
-    purple: 'bg-purple-600 text-white',
-    orange: 'bg-orange-500 text-white',
-    teal: 'bg-teal-400 text-white',
-  };
+const AXIS_TICK = { fontSize: 12, fill: '#5c5349' };
+const AXIS_LINE = { stroke: '#b9ad9c' };
+const GRID_COLOR = '#ddd5c7';
+const BAR_LABEL = { fontSize: 12, fill: '#1f1a15', fontWeight: 500 };
+const TOOLTIP_STYLE = { border: '1px solid #1f1a15', borderRadius: 0, background: '#f6f2ea', color: '#1f1a15', fontSize: 13 };
+const TOOLTIP = { contentStyle: TOOLTIP_STYLE, itemStyle: { color: '#1f1a15' }, cursor: { fill: 'rgb(31 26 21 / 0.05)' } };
+
+const StatCard = ({ label, value, subtext, onClick, isActive }) => {
+  const content = (
+    <>
+      <span className="block text-sm text-ink/75">{label}</span>
+      <span className="at-title block text-headline">{value}</span>
+      {subtext && <span className="mt-1 block text-label text-ink/70">{subtext}</span>}
+    </>
+  );
+  const frame = '-ml-px -mt-px flex flex-col items-start border border-ink/20 p-4 text-left';
+
+  if (!onClick) return <div className={frame}>{content}</div>;
 
   return (
-    <div 
+    <button
+      type="button"
       onClick={onClick}
-      className={
-        'p-5 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between transition-all duration-300 hover:shadow-md ' + 
-        (onClick ? 'cursor-pointer ' : '') + 
-        (isActive ? 'ring-2 ring-indigo-500 shadow-md scale-[1.02]' : '')
-      }
+      aria-expanded={isActive}
+      className={`${frame} cursor-pointer transition-colors duration-200 hover:bg-sheet ${isActive ? 'bg-sheet' : ''}`}
     >
-      <div className="flex items-center space-x-3 mb-3">
-        <div className={'p-3 rounded-full ' + (colorClasses[color] || colorClasses.blue)}>
-          {React.cloneElement(icon, { size: 22 })}
-        </div>
-        <div>
-          <div className="text-sm text-gray-500 font-medium">{label}</div>
-          <div className="text-[28px] leading-none font-bold text-gray-800">{value}</div>
-        </div>
-      </div>
-      <div className="text-xs font-medium text-gray-500 flex items-center">
-        {trend && (
-          <span className={'mr-2 flex items-center ' + (trendUp ? 'text-emerald-500' : 'text-red-500')}>
-            {!hideArrow && (trendUp ? '↑' : '↓')} {trend}
-          </span>
-        )}
-        {subtext && <span>{subtext}</span>}
-      </div>
-    </div>
+      {content}
+      <span className="mt-2 block text-label font-medium underline decoration-ink/40 underline-offset-4">
+        {isActive ? 'Hide records' : 'Show records'}
+      </span>
+    </button>
   );
 };
 
-const WidgetBlock = ({ title, children, className = "" }) => (
-  <div className={'bg-white rounded-xl shadow-sm border border-gray-100 p-5 ' + className}>
-    <h3 className="text-sm font-semibold text-gray-700 mb-4">{title}</h3>
+const WidgetBlock = ({ title, children, className = '' }) => (
+  <section className={`at-sheet min-w-0 p-5 ${className}`}>
+    <h3 className="mb-4 font-medium">{title}</h3>
     {children}
-  </div>
+  </section>
 );
 
 const EmptyChart = ({ message = 'No records for this session and branch.' }) => (
-  <div className="h-full min-h-[200px] flex items-center justify-center text-xs text-gray-400 text-center px-4">
-    {message}
+  <p className="max-w-[52ch] pb-4 text-sm text-ink/75">{message}</p>
+);
+
+// A score out of 5, as a bar.
+const ScoreMeter = ({ label, value, showLabel = true }) => (
+  <div>
+    {showLabel && (
+      <div className="mb-1.5 flex items-baseline justify-between gap-4 text-sm">
+        <span>{label}</span>
+        <span className="font-medium tabular-nums">{value.toFixed(2)}</span>
+      </div>
+    )}
+    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={5} aria-valuenow={value} className="h-2 bg-ink/12">
+      <div className="h-full" style={{ width: `${Math.min(100, (value / 5) * 100)}%`, backgroundColor: CHART_COLORS[0] }} />
+    </div>
   </div>
 );
 
 const PieChartPanel = ({ title, data, centerLabel }) => {
   const total = data.reduce((sum, item) => sum + item.value, 0);
+  const slices = withChartColors(data);
+  const gap = slices.filter((item) => item.value > 0).length > 1 ? 2 : 0;
   return (
     <WidgetBlock title={title}>
-      {data.length > 0 && total > 0 ? (
-        <div className="h-56 flex items-center gap-2">
-          <div className="flex-1 h-full min-w-0">
+      {total > 0 ? (
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="h-48 w-48 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie
-                  data={data}
-                  innerRadius={52}
-                  outerRadius={78}
-                  paddingAngle={2}
-                  dataKey="value"
-                  stroke="none"
-                >
-                  {data.map((entry, index) => (
-                    <Cell key={`${entry.name}-${index}`} fill={entry.color} />
+                <Pie data={slices} innerRadius={62} outerRadius={88} dataKey="value" stroke="#f6f2ea" strokeWidth={gap}>
+                  {slices.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} />
                   ))}
-                  {centerLabel && (
-                    <Label
-                      value={String(total)}
-                      position="center"
-                      className="text-2xl font-bold fill-slate-800"
-                      dy={-4}
-                    />
-                  )}
-                  {centerLabel && (
-                    <Label
-                      value={centerLabel}
-                      position="center"
-                      className="text-[10px] fill-slate-500 font-medium"
-                      dy={14}
-                    />
-                  )}
+                  <Label value={String(total)} position="center" className="at-title fill-ink text-3xl" dy={-6} />
+                  <Label value={centerLabel} position="center" className="fill-ink text-xs" dy={18} />
                 </Pie>
-                <RechartsTooltip />
+                <RechartsTooltip {...TOOLTIP} />
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="flex flex-col gap-2 text-[10px] shrink-0 max-w-[110px]">
-            {data.map((item) => (
-              <div key={item.name} className="flex items-start gap-1.5">
-                <div className="w-2 h-2 rounded-full mt-0.5 shrink-0" style={{ backgroundColor: item.color }} />
-                <div>
-                  <div className="text-slate-600 leading-tight">{item.name}</div>
-                  <div className="font-semibold text-slate-800">{item.value}</div>
-                </div>
-              </div>
+          <ul className="min-w-0 flex-1 basis-44 text-sm">
+            {slices.map((item) => (
+              <li key={item.name} className="flex items-baseline gap-2.5 border-b border-ink/15 py-1.5 last:border-0">
+                <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0" style={{ backgroundColor: item.color }} />
+                <span className="min-w-0 flex-1">{item.name}</span>
+                <span className="font-medium tabular-nums">{item.value}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       ) : (
         <EmptyChart />
@@ -684,24 +668,21 @@ const PieChartPanel = ({ title, data, centerLabel }) => {
   );
 };
 
-const QuickLink = ({ to, icon, label }) => (
-  <Link
-    to={to}
-    className="flex items-center p-3 bg-white rounded-lg hover:bg-indigo-50 transition-colors border border-gray-100 shadow-sm"
-  >
-    <div className="p-2 mr-3 rounded-md bg-slate-100 text-slate-600">
-      {React.cloneElement(icon, { size: 18 })}
-    </div>
-    <span className="font-semibold text-sm text-gray-700">{label}</span>
-  </Link>
+// One series of counts, so one colour; the names are on the axis.
+const CountBars = ({ data, labelWidth = 132 }) => (
+  <div className="w-full" style={{ height: Math.max(160, data.length * 38 + 20) }}>
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 36, left: 0, bottom: 4 }} barCategoryGap="35%">
+        <XAxis type="number" allowDecimals={false} hide />
+        <YAxis type="category" dataKey="name" width={labelWidth} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} />
+        <RechartsTooltip {...TOOLTIP} />
+        <Bar dataKey="value" name="Records" fill={CHART_COLORS[0]} isAnimationActive={false}>
+          <LabelList dataKey="value" position="right" style={BAR_LABEL} />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  </div>
 );
-
-const APPROVAL_STATUS_CLASSES = {
-  approved: 'bg-emerald-100 text-emerald-700',
-  rejected: 'bg-red-100 text-red-700',
-  failed: 'bg-orange-100 text-orange-700',
-  pending: 'bg-yellow-100 text-yellow-700'
-};
 
 const formatApprovalDate = (value) => {
   if (!value) return '';
@@ -884,10 +865,6 @@ export default function Dashboard() {
     [chartData.feedback]
   );
 
-  const feedbackChartData = useMemo(
-    () => dynamicFeedbackData.filter((item) => item.value > 0),
-    [dynamicFeedbackData]
-  );
 
   const overallFeedbackScore = useMemo(() => {
     if (!chartData.feedbackHasData) {
@@ -905,9 +882,9 @@ export default function Dashboard() {
 
   const dynamicQualityData = useMemo(() => {
     return [
-      { name: 'Research Papers', value: stats.researchPapers, color: '#8b5cf6' },
-      { name: 'Books & Chapters', value: stats.booksChapters, color: '#3b82f6' },
-      { name: 'Patents Filed', value: stats.patentsFiled, color: '#f59e0b' }
+      { name: 'Research Papers', value: stats.researchPapers },
+      { name: 'Books & Chapters', value: stats.booksChapters },
+      { name: 'Patents Filed', value: stats.patentsFiled }
     ];
   }, [stats]);
 
@@ -920,25 +897,15 @@ export default function Dashboard() {
     return Math.min(5, Math.max(0, raw));
   }, [chartData.infrastructureScore]);
 
-  const dynamicInfraData = useMemo(() => {
-    return [
-      { name: 'Score', value: infrastructureScore, color: '#2dd4bf' },
-      { name: 'Remaining', value: Math.max(0, 5 - infrastructureScore), color: '#f1f5f9' }
-    ];
-  }, [infrastructureScore]);
 
-  const infrastructureNeedleRotation = useMemo(
-    () => (infrastructureScore - 3) * 45,
-    [infrastructureScore]
-  );
 
   const dynamicStudentProgression = useMemo(() => {
     const progression = chartData.studentProgression;
     return [
-      { icon: <FiUsers/>, label: 'Placements', val: progression.placements },
-      { icon: <FiBookOpen/>, label: 'Higher Studies', val: progression.higherStudies },
-      { icon: <FiActivity/>, label: 'Entrepreneurship', val: progression.entrepreneurship },
-      { icon: <FiAward/>, label: 'Competitive Exams', val: progression.competitiveExams }
+      { label: 'Placements', val: progression.placements },
+      { label: 'Higher Studies', val: progression.higherStudies },
+      { label: 'Entrepreneurship', val: progression.entrepreneurship },
+      { label: 'Competitive Exams', val: progression.competitiveExams }
     ];
   }, [chartData.studentProgression]);
 
@@ -947,7 +914,6 @@ export default function Dashboard() {
   const deptLabel = selectedDept === 'All'
     ? 'All'
     : (departmentsList.find((dept) => dept.id === selectedDept)?.name || selectedDept);
-  const deptScopeLabel = selectedDept === 'All' ? 'IQAC' : deptLabel;
 
   const quickActions = useMemo(() => {
     if (!role) return [];
@@ -976,232 +942,115 @@ export default function Dashboard() {
   const activeConfig = activeTable ? resourceMap.get(activeTable) : null;
 
   return (
-    <div className="pb-16 max-w-[1600px] mx-auto bg-[#fafafa] font-sans px-4">
-      
-      {/* SELECTION MULTI-FILTER CONTROL BAR */}
-      <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-5 rounded-xl border border-gray-100 shadow-sm gap-4 mt-4">
+    <div className="pb-16">
+      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
         <div>
-          <h1 className="text-xl font-bold text-gray-800">{deptScopeLabel} Core Statistics</h1>
-          <p className="text-xs text-gray-500 mt-1">
-            {selectedDept === 'All'
-              ? 'Real-time parameters filtering across department and timeline layers.'
-              : `Real-time parameters for ${deptLabel} department across timeline layers.`}
+          <h1>{selectedDept === 'All' ? 'IQAC' : deptLabel} Statistics</h1>
+          <p className="mt-2 text-ink/80">
+            {selectedYear === 'All' ? 'All sessions' : `Session ${selectedYear}`}, {selectedDept === 'All' ? 'all departments' : deptLabel}
           </p>
         </div>
-        
-        <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
-          {/* Academic Session Options */}
-          <div className="flex items-center gap-2 flex-1 sm:flex-initial">
-            <label className="text-sm font-semibold text-gray-600 flex items-center gap-1.5 whitespace-nowrap">
-              <FiCalendar className="text-indigo-600" size={16} />
-              Session:
-            </label>
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="h-10 rounded-lg border-gray-200 bg-gray-50 text-sm font-medium text-gray-700 focus:border-indigo-500 focus:ring-indigo-500 px-3 shadow-inner min-w-[120px] cursor-pointer w-full md:w-auto border"
-            >
-              {academicYears.map(ay => (
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <label className="text-sm">
+            <span className="mb-1.5 block font-medium">Session</span>
+            <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} className="w-full py-2.5 pl-4">
+              {academicYears.map((ay) => (
                 <option key={ay} value={ay}>{ay === 'All' ? 'All Years' : ay}</option>
               ))}
             </select>
-          </div>
-
-          {/* Department Branch Selection */}
-          <div className="flex items-center gap-2 flex-1 sm:flex-initial">
-            <label className="text-sm font-semibold text-gray-600 flex items-center gap-1.5 whitespace-nowrap">
-              <FiBriefcase className="text-indigo-600" size={16} />
-              Branch:
-            </label>
-            <select
-              value={selectedDept}
-              onChange={(e) => setSelectedDept(e.target.value)}
-              disabled={departmentLocked}
-              className="h-10 rounded-lg border-gray-200 bg-gray-50 text-sm font-medium text-gray-700 focus:border-indigo-500 focus:ring-indigo-500 px-3 shadow-inner min-w-[160px] cursor-pointer w-full md:w-auto border disabled:cursor-not-allowed disabled:opacity-70"
-            >
+          </label>
+          <label className="text-sm">
+            <span className="mb-1.5 block font-medium">Branch</span>
+            <select value={selectedDept} onChange={(e) => setSelectedDept(e.target.value)} disabled={departmentLocked} className="w-full py-2.5 pl-4">
               {departmentsList.map((dept) => (
                 <option key={dept.id} value={dept.id}>
                   {dept.id === 'All' ? dept.name : `${dept.name} Branch`}
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         </div>
       </div>
 
-      {/* Top Row Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-5">
-        <StatCard 
-          icon={<FiBookOpen />} label="Total Programs" value={stats.departments.toLocaleString()} color="blue" 
-          subtext="Dynamic Track Feed" isActive={activeTable === 'departments'} 
-          onClick={() => handleCardClick('departments')}
-        />
-        <StatCard 
-          icon={<FiUsers />} label="Total Students" value={stats.students.toLocaleString()} color="green" 
-          trend="" hideArrow={true}
-          subtext={`Period: ${selectedYear} | Branch: ${deptLabel}`} isActive={activeTable === 'students'} 
-          onClick={() => handleCardClick('students')}
-        />
-        <StatCard 
-          icon={<FiBriefcase />} label="Total Faculty" value={stats.faculty.toLocaleString()} color="purple" 
-          trend="" hideArrow={true}
-          subtext={`Period: ${selectedYear} | Branch: ${deptLabel}`} isActive={activeTable === 'faculty'} 
-          onClick={() => handleCardClick('faculty')}
-        />
-        <StatCard 
-          icon={<FiFileText />} label="Quality Initiatives" value={qualityInitiativesTotal.toLocaleString()} color="orange" 
-          trend="" hideArrow={true} subtext="Sum of Papers/Books/Patents"
-        />
-        <StatCard 
-          icon={<FiCheckCircle />} label="Total APAR Submitted" value={stats.aparSubmitted.toLocaleString()} color="teal" 
-          trend="" hideArrow={true} subtext="System Logged"
-        />
+      <div className="mt-8 grid grid-cols-2 pl-px pt-px lg:grid-cols-5">
+        <StatCard label="Total Programs" value={stats.departments.toLocaleString()} isActive={activeTable === 'departments'} onClick={() => handleCardClick('departments')} />
+        <StatCard label="Total Students" value={stats.students.toLocaleString()} isActive={activeTable === 'students'} onClick={() => handleCardClick('students')} />
+        <StatCard label="Total Faculty" value={stats.faculty.toLocaleString()} isActive={activeTable === 'faculty'} onClick={() => handleCardClick('faculty')} />
+        <StatCard label="Quality Initiatives" value={qualityInitiativesTotal.toLocaleString()} subtext="Papers, books and patents" />
+        <StatCard label="Total APAR Submitted" value={stats.aparSubmitted.toLocaleString()} />
       </div>
 
-      {/* Interjected Active Table View Container */}
       {activeTable && activeConfig && (
-        <div ref={tableRef} className="mb-6 bg-white rounded-xl shadow-xl overflow-hidden border border-indigo-100 transition-all duration-500 ease-in-out">
-          <div className="bg-indigo-50/50 px-6 py-3 border-b border-indigo-100 flex justify-between items-center">
-            <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-              Showing detailed view for {activeConfig.id.charAt(0).toUpperCase() + activeConfig.id.slice(1)}
-            </h2>
-            <button 
-              onClick={() => setActiveTable(null)}
-              className="p-1.5 hover:bg-white rounded-full transition-colors text-gray-500 hover:text-red-500 shadow-sm border border-transparent hover:border-gray-200"
-            >
-              <FiX size={20} />
-            </button>
+        <section ref={tableRef} className="at-sheet mt-6 scroll-mt-24">
+          <div className="flex justify-end border-b border-ink/20 px-5 py-3">
+            <button type="button" onClick={() => setActiveTable(null)} className="at-link text-sm">Close records</button>
           </div>
-          <div className="p-6 overflow-x-auto max-h-[600px] overflow-y-auto">
+          <div className="max-h-[600px] overflow-auto p-5">
             <TablePage key={`${activeTable}-${selectedYear}-${selectedDept}`} config={activeConfig} />
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Middle Row Dynamic Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
-        {/* Dynamic Bar Chart */}
-        <WidgetBlock title={`Academic Performance (${selectedDept === 'All' ? 'All Branches' : `${selectedDept} Branch`})`}>
-          <div className="h-60 w-full relative -ml-4">
-             <div className="absolute left-4 top-0 text-[10px] text-gray-400 rotate-[-90deg] origin-left translate-y-24">Pass Percentage (%)</div>
-             <div className="absolute right-0 top-0 text-xs text-gray-500 border border-gray-200 rounded px-2 py-1 bg-white shadow-sm">{selectedYear === 'All' ? 'All Sessions' : selectedYear} ⌄</div>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dynamicBarData} margin={{ top: 30, right: 10, left: 10, bottom: 0 }} barCategoryGap="30%">
-                <CartesianGrid strokeDasharray="0" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={{stroke: '#e2e8f0'}} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} dy={10} />
-                <YAxis axisLine={{stroke: '#e2e8f0'}} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                <RechartsTooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                <Bar dataKey="pass" fill="#3b82f6" radius={[2, 2, 0, 0]}>
-                  {dynamicBarData.map((entry, index) => (
-                    <Cell key={'cell-'+index} fill={entry.name === selectedDept ? '#6366f1' : '#4285F4'} />
-                  ))}
-                  <LabelList dataKey="pass" position="top" formatter={(val) => `${val}%`} style={{ fontSize: '10px', fill: '#4b5563', fontWeight: 600 }} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </WidgetBlock>
-
-        {/* Feedback indices derived from IQAC records for selected session */}
-        <WidgetBlock title={`Quality Indices (${selectedYear === 'All' ? 'Cumulative' : `Session ${selectedYear}`})`}>
-          {chartData.feedbackHasData ? (
-            <div className="h-60 flex items-center justify-between gap-4">
-              <div className="flex-1 h-full w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={feedbackChartData} innerRadius={60} outerRadius={85} paddingAngle={2} dataKey="value" stroke="none">
-                      {feedbackChartData.map((entry, index) => (
-                        <Cell key={'cell-'+index} fill={entry.color} />
-                      ))}
-                      <Label
-                        value={overallFeedbackScore}
-                        position="center"
-                        className="text-3xl font-bold fill-slate-800"
-                        dy={-5}
-                      />
-                      <Label
-                        value="Out of 5"
-                        position="center"
-                        className="text-[10px] fill-slate-500 font-medium"
-                        dy={15}
-                      />
-                    </Pie>
-                    <RechartsTooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex flex-col gap-3 text-[11px] shrink-0 justify-center">
-                {dynamicFeedbackData.map(item => (
-                  <div key={item.name} className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }}></div>
-                      <span className="text-slate-600 truncate w-24">{item.name}</span>
-                    </div>
-                    <span className="font-semibold text-slate-700">{item.value.toFixed(2)}</span>
-                  </div>
-                ))}
-              </div>
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <WidgetBlock title={`Pass Percentage (${selectedDept === 'All' ? 'All Branches' : deptLabel})`}>
+          {dynamicBarData.some((item) => item.pass > 0) ? (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={dynamicBarData} margin={{ top: 22, right: 4, left: 0, bottom: 0 }} barCategoryGap="35%">
+                  <CartesianGrid vertical={false} stroke={GRID_COLOR} />
+                  <XAxis dataKey="name" axisLine={AXIS_LINE} tickLine={false} tick={AXIS_TICK} />
+                  <YAxis width={34} axisLine={false} tickLine={false} tick={AXIS_TICK} />
+                  <RechartsTooltip {...TOOLTIP} formatter={(value) => `${value}%`} />
+                  <Bar dataKey="pass" name="Pass percentage" fill={CHART_COLORS[0]}>
+                    {dynamicBarData.map((entry) => (
+                      <Cell key={entry.name} fill={selectedDept === 'All' || entry.name === selectedDept ? CHART_COLORS[0] : CHART_MUTED} />
+                    ))}
+                    <LabelList dataKey="pass" position="top" formatter={(val) => `${val}%`} style={BAR_LABEL} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           ) : (
-            <EmptyChart message={`No IQAC activity records for ${selectedYear === 'All' ? 'any session' : `session ${selectedYear}`} in this branch. Upload feedback via Feedback Analysis or add teaching, programme, and support data for this period.`} />
+            <EmptyChart />
           )}
         </WidgetBlock>
 
-        {/* Live Quality Initiatives Pie Chart Composition */}
-        <WidgetBlock title="Quality Initiatives (Real-time DB Composition)">
-          <div className="h-60 flex items-center justify-center relative">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={dynamicQualityData} innerRadius={60} outerRadius={85} paddingAngle={2} dataKey="value" stroke="none">
-                  {dynamicQualityData.map((entry, index) => (
-                    <Cell key={'cell-'+index} fill={entry.color} />
-                  ))}
-                  <Label 
-                    value={qualityInitiativesTotal.toString()} position="center" className="text-3xl font-bold fill-slate-800" dy={-5}
-                  />
-                  <Label 
-                    value="Total Entries" position="center" className="text-[10px] fill-slate-500 font-medium" dy={15}
-                  />
-                </Pie>
-                <RechartsTooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col gap-4 text-[11px]">
-              {dynamicQualityData.map(item => (
-                <div key={item.name} className="flex flex-col">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }}></div>
-                    <span className="text-slate-600">{item.name}</span>
-                  </div>
-                  <span className="font-semibold text-slate-800 ml-4">
-                    {item.value} ({qualityInitiativesTotal > 0 ? Math.round(item.value / qualityInitiativesTotal * 100) : 0}%)
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+        <WidgetBlock title="Quality Indices">
+          {chartData.feedbackHasData ? (
+            <>
+              <p className="mb-5 flex items-baseline gap-2">
+                <span className="at-title text-headline">{overallFeedbackScore}</span>
+                <span className="text-sm text-ink/75">overall, out of 5</span>
+              </p>
+              <div className="space-y-4">
+                {dynamicFeedbackData.map((item) => (
+                  <ScoreMeter key={item.name} label={item.name} value={Number(item.value) || 0} />
+                ))}
+              </div>
+            </>
+          ) : (
+            <EmptyChart message="No IQAC activity records for this session and branch. Add teaching, programme or support data to see scores here." />
+          )}
         </WidgetBlock>
+
+        <PieChartPanel title="Quality Initiatives" data={dynamicQualityData} centerLabel="Total" />
       </div>
 
-      {/* Extended analytics from IQAC tables */}
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-gray-800">Extended Analytics</h2>
-        <p className="text-xs text-gray-500">Live counts from IQAC data tables · {selectedYear === 'All' ? 'All sessions' : selectedYear} · {deptLabel}</p>
-      </div>
+      <h2 className="mb-4 mt-12">Extended Analytics</h2>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-        <WidgetBlock title={`Students & Faculty by Department`}>
-          {chartData.departmentStrength.length > 0 ? (
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <WidgetBlock title="Students & Faculty by Department">
+          {chartData.departmentStrength.some((item) => item.students > 0 || item.faculty > 0) ? (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData.departmentStrength} margin={{ top: 16, right: 12, left: 0, bottom: 0 }} barGap={4} barCategoryGap="24%">
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={{ stroke: '#e2e8f0' }} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={{ stroke: '#e2e8f0' }} tickLine={false} />
-                  <RechartsTooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                  <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="students" name="Students" fill="#10b981" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="faculty" name="Faculty" fill="#8b5cf6" radius={[3, 3, 0, 0]} />
+                <BarChart data={chartData.departmentStrength} margin={{ top: 16, right: 4, left: 0, bottom: 0 }} barGap={2} barCategoryGap="28%">
+                  <CartesianGrid vertical={false} stroke={GRID_COLOR} />
+                  <XAxis dataKey="name" tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} />
+                  <YAxis width={34} allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                  <RechartsTooltip {...TOOLTIP} />
+                  <Legend itemSorter={null} iconType="square" iconSize={10} wrapperStyle={{ fontSize: 13 }} formatter={(name) => <span className="text-ink">{name}</span>} />
+                  <Bar dataKey="students" name="Students" fill={CHART_COLORS[0]} />
+                  <Bar dataKey="faculty" name="Faculty" fill={CHART_COLORS[1]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1211,269 +1060,133 @@ export default function Dashboard() {
         </WidgetBlock>
 
         <WidgetBlock title="Faculty Development & Activities">
-          {chartData.facultyPrograms.length > 0 ? (
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData.facultyPrograms} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                  <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 10, fill: '#64748b' }} />
-                  <RechartsTooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                  <Bar dataKey="value" radius={[0, 3, 3, 0]}>
-                    {chartData.facultyPrograms.map((entry, index) => (
-                      <Cell key={`faculty-prog-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <EmptyChart message="No faculty development records for this scope." />
-          )}
+          {chartData.facultyPrograms.length > 0
+            ? <CountBars data={chartData.facultyPrograms} />
+            : <EmptyChart message="No faculty development records for this session and branch." />}
         </WidgetBlock>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-5">
         <PieChartPanel title="Publications by Type" data={chartData.publicationTypes} centerLabel="Total" />
-        <PieChartPanel title="Student Engagements" data={chartData.studentEngagements} centerLabel="Records" />
         <PieChartPanel title="Patents by Status" data={chartData.patentStatus} centerLabel="Patents" />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-5">
         <PieChartPanel title="Collaborations & Outreach" data={chartData.collaborations} centerLabel="Total" />
         <PieChartPanel title="Research & Consultancy Projects" data={chartData.researchProjects} centerLabel="Projects" />
         <PieChartPanel title="Staff Training & Support" data={chartData.staffTraining} centerLabel="Programs" />
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-        <PieChartPanel title="APAR Workflow Status" data={chartData.aparStatus} centerLabel="Forms" />
-        <WidgetBlock title="Student Activity Breakdown (Bar)">
-          {chartData.studentEngagements.length > 0 ? (
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData.studentEngagements} margin={{ top: 20, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="0" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} interval={0} angle={-12} textAnchor="end" height={50} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                  <RechartsTooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                  <Bar dataKey="value" radius={[3, 3, 0, 0]}>
-                    {chartData.studentEngagements.map((entry, index) => (
-                      <Cell key={`student-eng-${index}`} fill={entry.color} />
-                    ))}
-                    <LabelList dataKey="value" position="top" style={{ fontSize: 10, fill: '#64748b', fontWeight: 600 }} />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <EmptyChart message="No student activity records for this scope." />
-          )}
+        <WidgetBlock title="Student Activities">
+          {chartData.studentEngagements.length > 0
+            ? <CountBars data={chartData.studentEngagements} />
+            : <EmptyChart message="No student activity records for this session and branch." />}
+        </WidgetBlock>
+
+        <WidgetBlock title="APAR Workflow Status" className="lg:col-span-2">
+          {chartData.aparStatus.length > 0 ? <CountBars data={chartData.aparStatus} labelWidth={190} /> : <EmptyChart />}
         </WidgetBlock>
       </div>
 
-      {/* Bottom Row Widgets */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5 items-stretch">
-        {/* Dynamic Research & Innovation Panel */}
-        <WidgetBlock title="Research & Innovation" className="flex flex-col">
-          <div className="grid grid-cols-2 gap-3 flex-grow">
-            <div className="flex flex-col items-center justify-center p-2 border border-blue-50 rounded-lg text-center shadow-sm bg-white">
-              <div className="p-2 bg-purple-100 text-purple-600 rounded-md mb-2"><FiFileText size={16}/></div>
-              <div className="text-[10px] text-gray-500 mb-0.5 font-medium">Research Papers<br/>Published</div>
-              <div className="text-lg font-bold text-gray-800">{stats.researchPapers}</div>
-              <div className="text-[10px] text-indigo-500 font-medium mt-1">Live DB Feed</div>
-            </div>
-            <div className="flex flex-col items-center justify-center p-2 border border-blue-50 rounded-lg text-center shadow-sm bg-white">
-              <div className="p-2 bg-emerald-100 text-emerald-600 rounded-md mb-2"><FiBookOpen size={16}/></div>
-              <div className="text-[10px] text-gray-500 mb-0.5 font-medium">Books/Chapters<br/>Published</div>
-              <div className="text-lg font-bold text-gray-800">{stats.booksChapters}</div>
-              <div className="text-[10px] text-emerald-500 font-medium mt-1">Live DB Feed</div>
-            </div>
-            <div className="flex flex-col items-center justify-center p-2 border border-blue-50 rounded-lg text-center shadow-sm bg-white">
-              <div className="p-2 bg-orange-100 text-orange-600 rounded-md mb-2"><FiAward size={16}/></div>
-              <div className="text-[10px] text-gray-500 mb-0.5 font-medium">Patents<br/>Filed</div>
-              <div className="text-lg font-bold text-gray-800">{stats.patentsFiled}</div>
-              <div className="text-[10px] text-orange-500 font-medium mt-1">Live DB Feed</div>
-            </div>
-            <div className="flex flex-col items-center justify-center p-2 border border-blue-50 rounded-lg text-center shadow-sm bg-white">
-              <div className="p-2 bg-amber-100 text-amber-600 rounded-md mb-2"><FiCheckCircle size={16}/></div>
-              <div className="text-[10px] text-gray-500 mb-0.5 font-medium">Patents<br/>Granted</div>
-              <div className="text-lg font-bold text-gray-800">{stats.patentsGranted}</div>
-              <div className="text-[10px] text-emerald-500 font-medium mt-1">Live DB Feed</div>
-            </div>
-            <div className="flex flex-col items-center justify-center p-2 border border-blue-50 rounded-lg text-center shadow-sm col-span-2 bg-white">
-              <div className="p-2 bg-blue-100 text-blue-600 rounded-md mb-2"><FiTrendingUp size={16}/></div>
-              <div className="text-[10px] text-gray-500 mb-0.5 font-medium">Research Grants</div>
-              <div className="text-lg font-bold text-gray-800">{formatGrantAmount(stats.researchGrants)}</div>
-              <div className="text-[10px] text-gray-400 font-medium mt-1">Live DB Feed</div>
-            </div>
-          </div>
-        </WidgetBlock>
-
-        {/* Dynamic Progression Support */}
-        <WidgetBlock title="Student Support & Progression" className="flex flex-col">
-          <div className="flex flex-col justify-between flex-grow space-y-3 px-2 py-1">
-            {dynamicStudentProgression.map(item => (
-              <div key={item.label} className="flex items-center justify-between border-b border-gray-50 pb-2 last:border-0">
-                <div className="flex items-center gap-3">
-                  <div className={'p-1.5 rounded bg-slate-100 text-slate-600'}>
-                    {React.cloneElement(item.icon, { size: 12 })}
-                  </div>
-                  <span className="text-xs font-medium text-slate-600">{item.label}</span>
-                </div>
-                <span className="font-semibold text-slate-800 text-sm">{item.val}</span>
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <WidgetBlock title="Research & Innovation">
+          <dl className="text-sm">
+            {[
+              ['Research papers published', stats.researchPapers],
+              ['Books and chapters published', stats.booksChapters],
+              ['Patents filed', stats.patentsFiled],
+              ['Patents granted', stats.patentsGranted],
+              ['Research grants', formatGrantAmount(stats.researchGrants)],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 border-b border-ink/15 py-2.5 last:border-0">
+                <dt>{label}</dt>
+                <dd className="font-medium tabular-nums">{value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </WidgetBlock>
 
-        {/* Infrastructure adequacy gauge */}
-        <WidgetBlock title="Infrastructure Adequacy" className="flex flex-col">
-          <div className="flex flex-col items-center justify-center flex-grow w-full pt-2 pb-1">
-            <div className="w-full h-[130px] relative flex justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={dynamicInfraData}
-                    cx="50%"
-                    cy="100%"
-                    startAngle={180}
-                    endAngle={0}
-                    innerRadius={68}
-                    outerRadius={96}
-                    paddingAngle={0}
-                    dataKey="value"
-                    stroke="none"
-                  >
-                    {dynamicInfraData.map((entry, index) => (
-                      <Cell key={`infra-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-
-              <div className="absolute bottom-[20px] left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-                <div
-                  className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[3px] h-[52px] bg-slate-800 rounded-t-full origin-bottom transition-transform duration-500"
-                  style={{ transform: `rotate(${infrastructureNeedleRotation}deg)` }}
-                />
-                <div className="relative w-3.5 h-3.5 bg-slate-800 rounded-full border-2 border-white shadow-sm" />
+        <WidgetBlock title="Student Support & Progression">
+          <dl className="text-sm">
+            {dynamicStudentProgression.map((item) => (
+              <div key={item.label} className="flex items-baseline justify-between gap-4 border-b border-ink/15 py-2.5 last:border-0">
+                <dt>{item.label}</dt>
+                <dd className="font-medium tabular-nums">{item.val}</dd>
               </div>
+            ))}
+          </dl>
+        </WidgetBlock>
 
-              <span className="absolute bottom-0 left-[14%] text-xs font-bold text-slate-500">1</span>
-              <span className="absolute bottom-0 right-[14%] text-xs font-bold text-slate-500">5</span>
-            </div>
-
-            <div className="mt-3 text-center leading-tight">
-              <div className="text-3xl font-extrabold text-slate-800 tabular-nums">
-                {infrastructureScore.toFixed(1)}
-              </div>
-              <div className="text-xs font-medium text-slate-500 mt-0.5">Out of 5</div>
-            </div>
-          </div>
+        <WidgetBlock title="Infrastructure Adequacy">
+          <p className="mb-5 flex items-baseline gap-2">
+            <span className="at-title text-headline">{infrastructureScore.toFixed(1)}</span>
+            <span className="text-sm text-ink/75">out of 5</span>
+          </p>
+          <ScoreMeter label="Infrastructure adequacy" value={infrastructureScore} showLabel={false} />
         </WidgetBlock>
       </div>
 
-      {/* Recent Activities */}
-      <div className="grid grid-cols-1 gap-5 mb-5">
-        <WidgetBlock title="Recent Activities">
-          <div className="flex flex-col justify-center space-y-4 h-[120px] pt-1">
-            {recentActivities.length > 0 ? recentActivities.map((act, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <div className="p-1.5 rounded text-xs bg-indigo-100 text-indigo-600">
-                  <FiActivity size={12} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-[11px] font-medium text-slate-700 truncate" title={act.title}>{act.title}</h4>
-                </div>
-                <div className="text-[10px] text-slate-400 whitespace-nowrap">{act.date}</div>
-              </div>
-            )) : (
-              <div className="text-center text-xs text-gray-400">
-                No recent session activities registered.
-              </div>
-            )}
-          </div>
-        </WidgetBlock>
-      </div>
+      <WidgetBlock title="Recent Activities" className="mt-5">
+        {recentActivities.length > 0 ? (
+          <ul className="text-sm">
+            {recentActivities.map((act, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-6 border-b border-ink/15 py-2.5 last:border-0">
+                <span className="min-w-0">{act.title}</span>
+                <span className="shrink-0 text-ink/70">{act.date}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink/75">No recent activity in this session.</p>
+        )}
+      </WidgetBlock>
 
       {[ROLES.IQAC_HEAD, ROLES.DEPARTMENT_HOD].includes(role) && (
-        <WidgetBlock title="Faculty Approval Decisions" className="mb-5">
+        <WidgetBlock title="Faculty Approval Decisions" className="mt-5">
           {recentApprovalRequests.length > 0 ? (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-ink/15">
               {recentApprovalRequests.map((approval) => (
-                <div key={approval._id} className="py-4 first:pt-0 last:pb-0">
-                  <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${APPROVAL_STATUS_CLASSES[approval.status] || APPROVAL_STATUS_CLASSES.pending}`}>
-                          {approval.status}
-                        </span>
-                        <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">
-                          {approval.resource_title}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 text-sm font-bold text-gray-900">{approval.title}</h3>
-                      <p className="mt-1 text-xs text-gray-500">
-                        Submitted by {approval.created_by?.name || approval.created_by?.user_id || 'IQAC'}
-                        {approval.finalized_at ? ` - Closed ${formatApprovalDate(approval.finalized_at)}` : ''}
-                      </p>
-                    </div>
-                    {approval.permanent_record_id && (
-                      <span className="text-xs font-semibold text-gray-500">Record: {approval.permanent_record_id}</span>
-                    )}
+                <article key={approval._id} className="py-5 text-sm first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                    <StatusTag status={approval.status} className="capitalize" />
+                    <span className="text-ink/75">{approval.resource_title}</span>
                   </div>
-
-                  <div className="mt-3 grid gap-2 md:grid-cols-2">
+                  <h4 className="mt-1.5 text-base font-medium">{approval.title}</h4>
+                  <p className="mt-0.5 text-ink/75">
+                    Submitted by {approval.created_by?.name || approval.created_by?.user_id || 'IQAC'}
+                    {approval.finalized_at ? `, closed ${formatApprovalDate(approval.finalized_at)}` : ''}
+                    {approval.permanent_record_id ? `, record ${approval.permanent_record_id}` : ''}
+                  </p>
+                  <ul className="mt-3 grid gap-x-8 gap-y-3 md:grid-cols-2">
                     {(approval.approvals || []).map((entry) => (
-                      <div key={entry.faculty_id} className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-gray-700">{entry.faculty_id}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold capitalize ${APPROVAL_STATUS_CLASSES[entry.status] || APPROVAL_STATUS_CLASSES.pending}`}>
-                            {entry.status}
-                          </span>
+                      <li key={entry.faculty_id} className="border-l border-ink/30 pl-4">
+                        <div className="flex flex-wrap gap-x-4">
+                          <span className="font-medium">{entry.faculty_id}</span>
+                          <StatusTag status={entry.status} className="capitalize" />
                         </div>
-                        <p className="mt-2 text-xs text-gray-600">
-                          Remarks: {entry.comment?.trim() || 'No remarks added'}
-                        </p>
-                      </div>
+                        <p className="mt-0.5 text-ink/80">Remarks: {entry.comment?.trim() || 'none'}</p>
+                      </li>
                     ))}
-                  </div>
-
+                  </ul>
                   {approval.finalization_error && (
-                    <p className="mt-3 rounded-lg bg-orange-50 p-3 text-xs font-semibold text-orange-800">
-                      {approval.finalization_error}
-                    </p>
+                    <p role="alert" className="mt-3 border-l-2 border-status-bad pl-4 font-medium text-status-bad">{approval.finalization_error}</p>
                   )}
-                </div>
+                </article>
               ))}
             </div>
           ) : (
-            <div className="rounded border border-dashed border-gray-200 p-6 text-center text-sm text-gray-500">
-              No approved or rejected faculty approval requests yet.
-            </div>
+            <p className="text-sm text-ink/75">No approved or rejected requests yet.</p>
           )}
         </WidgetBlock>
       )}
 
-      {/* Quick Shortcuts */}
-      <div className="mt-8 mb-4 flex items-center justify-between">
-         <h2 className="text-base font-semibold text-gray-800">Quick Form Actions</h2>
-      </div>
+      <h2 className="mb-4 mt-12">Add a Record</h2>
       {quickActions.length > 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <ul className="grid gap-x-8 border-t border-ink/20 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {quickActions.map((resource) => (
-            <QuickLink
-              key={resource.id}
-              to={resource.addPath}
-              icon={<resource.icon />}
-              label={resource.addLabel}
-            />
+            <li key={resource.id} className="border-b border-ink/20">
+              <Link to={resource.addPath} className="flex min-h-11 items-center py-2.5 text-sm font-medium transition-colors duration-200 hover:text-oxblood">
+                {resource.addLabel}
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
-        <div className="rounded border border-dashed border-gray-200 p-6 text-center text-sm text-gray-500">
-          No quick actions available.
-        </div>
+        <p className="text-sm text-ink/75">Your account cannot add records.</p>
       )}
     </div>
   );

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useSelector } from 'react-redux';
-import { FiClock, FiEdit3, FiFileText, FiLoader, FiX } from 'react-icons/fi';
-import AparShellHeader from '../../components/AparShellHeader.jsx';
+import PageHeader from '../../components/atelier/PageHeader.jsx';
+import StatusTag from '../../components/atelier/StatusTag.jsx';
 import { iqacApprovalService } from '../../services/iqacApproval.service.js';
 
 const formatDate = (value) => {
@@ -40,15 +40,6 @@ const detailRows = (payload = {}) => {
       label: key.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase()),
       value: formatValue(value)
     }));
-};
-
-const statusClass = (status) => {
-  switch (status) {
-    case 'approved': return 'bg-emerald-100 text-emerald-800';
-    case 'rejected': return 'bg-red-100 text-red-800';
-    case 'failed': return 'bg-orange-100 text-orange-800';
-    default: return 'bg-yellow-100 text-yellow-800';
-  }
 };
 
 export default function IqacApprovals() {
@@ -130,102 +121,76 @@ export default function IqacApprovals() {
   };
 
   return (
-    <div className="apar-page-bg min-h-screen py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen px-5 py-6 md:px-10">
       <div className="mx-auto max-w-5xl">
-        <AparShellHeader
+        <PageHeader
           title="IQAC Faculty Approvals"
-          subtitle="Review IQAC entries linked to your work before they are saved permanently"
+          subtitle="Check the IQAC records linked to your work before they are saved."
           backTo="/apar/dashboard"
           backLabel="Dashboard"
         />
 
-        <div className="mb-6 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-full bg-emerald-100 p-2 text-emerald-700">
-              <FiClock className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-gray-900">{pendingApprovals.length} pending approval request(s)</p>
-              <p className="text-xs text-gray-500">Approved requests are saved into the IQAC tables after all associated faculty approve.</p>
-            </div>
-          </div>
-        </div>
+        <p className="mb-8 max-w-[70ch]">
+          <span className="font-medium">
+            {pendingApprovals.length} {pendingApprovals.length === 1 ? 'request is' : 'requests are'} waiting.
+          </span>{' '}
+          <span className="text-ink/80">A record is saved once every faculty member linked to it has approved.</span>
+        </p>
 
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl bg-white p-10 text-gray-500 shadow-sm">
-            <FiLoader className="mr-2 h-5 w-5 animate-spin" />
-            Loading approval requests...
-          </div>
+          <p role="status" className="py-12 text-ink/75">Loading approval requests…</p>
         ) : approvals.length === 0 ? (
-          <div className="rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
-            <FiFileText className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-            <h3 className="text-lg font-bold text-gray-900">No approval requests</h3>
-            <p className="mt-1 text-sm text-gray-500">New IQAC entries linked to you will appear here.</p>
+          <div className="border-t border-ink/20 py-12">
+            <p className="text-xl font-medium">No approval requests</p>
+            <p className="mt-2 text-ink/80">New IQAC records linked to you will appear here.</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {approvals.map((approval) => {
               const mine = myDecision(approval);
               const canRespond = approval.status === 'pending' && mine?.status === 'pending';
               return (
-                <div key={approval._id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <article key={approval._id} className="at-sheet p-5 sm:p-7">
                   <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${statusClass(approval.status)}`}>
-                          {approval.status}
-                        </span>
-                        <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">
-                          {approval.resource_title}
-                        </span>
+                      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+                        <StatusTag status={approval.status} className="capitalize" />
+                        <span className="text-ink/75">{approval.resource_title}</span>
                       </div>
-                      <h2 className="mt-3 text-xl font-bold text-gray-900">{approval.title}</h2>
-                      <p className="mt-1 text-sm text-gray-500">
+                      <h2 className="mt-2">{approval.title}</h2>
+                      <p className="mt-1 text-sm text-ink/75">
                         Submitted by {approval.created_by?.name || approval.created_by?.user_id || 'IQAC'} on {formatDate(approval.createdAt)}
                       </p>
                     </div>
                     {canRespond && (
-                      <div className="flex shrink-0 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openDecision(approval, 'reject')}
-                          className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
-                        >
-                          <FiX className="h-4 w-4" />
-                          Reject
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openDecision(approval, 'approve')}
-                          className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
-                        >
-                          <FiEdit3 className="h-4 w-4" />
-                          Correct & Accept
-                        </button>
+                      <div className="flex shrink-0 flex-wrap gap-3">
+                        <button type="button" onClick={() => openDecision(approval, 'reject')} className="at-btn at-btn-danger">Reject</button>
+                        <button type="button" onClick={() => openDecision(approval, 'approve')} className="at-btn at-btn-primary">Correct & Accept</button>
                       </div>
                     )}
                   </div>
 
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <dl className="mt-5 grid gap-x-8 gap-y-4 border-t border-ink/20 pt-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
                     {detailRows(approval.payload).map((row) => (
-                      <div key={row.label} className="rounded-xl bg-gray-50 p-3">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400">{row.label}</p>
-                        <p className="mt-1 text-sm font-semibold text-gray-800">{row.value}</p>
+                      <div key={row.label} className="min-w-0">
+                        <dt className="text-ink/70">{row.label}</dt>
+                        <dd className="mt-0.5 break-words font-medium">{row.value}</dd>
                       </div>
                     ))}
-                  </div>
+                  </dl>
 
-                  <div className="mt-5 flex flex-wrap gap-2">
+                  <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-2 border-t border-ink/20 pt-4 text-sm">
                     {(approval.approvals || []).map((entry) => (
-                      <span key={entry.faculty_id} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(entry.status)}`}>
-                        {entry.faculty_id}: {entry.status}
-                      </span>
+                      <li key={entry.faculty_id} className="flex gap-2">
+                        <span className="text-ink/75">{entry.faculty_id}</span>
+                        <StatusTag status={entry.status} className="capitalize" />
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                   {approval.finalization_error && (
-                    <p className="mt-4 rounded-lg bg-orange-50 p-3 text-sm font-medium text-orange-800">{approval.finalization_error}</p>
+                    <p role="alert" className="mt-4 border-l-2 border-status-bad pl-4 text-sm font-medium text-status-bad">{approval.finalization_error}</p>
                   )}
-                </div>
+                </article>
               );
             })}
           </div>
@@ -233,11 +198,11 @@ export default function IqacApprovals() {
       </div>
 
       {decision && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="decision-title" className="w-full max-w-2xl border border-ink bg-sheet p-6">
+            <h2 id="decision-title">
               {decision.action === 'approve' ? 'Correct & Accept IQAC Entry' : 'Reject IQAC Entry'}
-            </h3>
+            </h2>
             <p className="mt-2 text-sm text-gray-600">
               {decision.action === 'approve'
                 ? 'Update any incorrect fields below. The corrected entry will be saved after all assigned faculty accept it.'
@@ -275,7 +240,7 @@ export default function IqacApprovals() {
                 type="button"
                 onClick={() => setDecision(null)}
                 disabled={saving}
-                className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200 disabled:opacity-60"
+                className="at-btn"
               >
                 Cancel
               </button>
@@ -283,7 +248,7 @@ export default function IqacApprovals() {
                 type="button"
                 onClick={submitDecision}
                 disabled={saving}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-60 ${decision.action === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`}
+                className={`at-btn ${decision.action === 'approve' ? 'at-btn-primary' : 'at-btn-danger-solid'}`}
               >
                 {saving ? 'Submitting...' : decision.action === 'approve' ? 'Accept Corrections' : 'Reject Entry'}
               </button>

@@ -39,7 +39,7 @@ export const ChangeHistoryModal = ({ isOpen, onClose, record, title }) => {
         <div className="fixed inset-0 z-50 overflow-y-auto" onClick={onClose}>
             <div className="flex items-center justify-center min-h-screen p-4">
                 {/* Backdrop */}
-                <div className="fixed inset-0 bg-black bg-opacity-40 transition-opacity" />
+                <div className="fixed inset-0 bg-ink/50 transition-opacity" />
 
                 {/* Modal */}
                 <div
@@ -47,7 +47,7 @@ export const ChangeHistoryModal = ({ isOpen, onClose, record, title }) => {
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Header */}
-                    <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-white">
+                    <div className="px-6 py-4 border-b border-gray-200 ">
                         <div className="flex items-start justify-between">
                             <div>
                                 <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
@@ -92,7 +92,7 @@ export const ChangeHistoryModal = ({ isOpen, onClose, record, title }) => {
                                         >
                                             {isLatest && (
                                                 <div className="absolute -top-2 -right-2">
-                                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white shadow-sm">
+                                                    <span className="bg-ink px-2 py-1 text-xs font-medium text-sheet">
                                                         Latest
                                                     </span>
                                                 </div>

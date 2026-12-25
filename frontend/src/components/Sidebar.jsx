@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { FiGrid, FiUsers, FiBriefcase, FiChevronLeft, FiChevronRight, FiGitBranch, FiDatabase, FiBook, FiTrendingUp, FiShare2, FiFileText, FiHome, FiStar, FiMonitor, FiGlobe, FiUserCheck, FiMapPin, FiDollarSign, FiMousePointer, FiServer, FiHeart, FiShield, FiUserPlus, FiTool, FiList, FiSearch, FiBarChart, FiZap, FiX, FiPlus, FiEye } from 'react-icons/fi';
+import { FiGrid, FiChevronLeft, FiChevronRight, FiFileText, FiSearch, FiX, FiPlus, FiEye, FiUserPlus } from 'react-icons/fi';
 import { resources } from '../config/tableConfig';
 import { canAccessTable } from '../config/rolePermissions.js';
 import { ROLES } from '../config/rolePermissions.js';
@@ -63,32 +63,27 @@ const NavLink = ({ to, icon, label, isCollapsed, matchPaths = [], addPath, setMo
       <Link
         to={to}
         onClick={handleLinkClick}
-        className={`mx-2 flex items-center rounded-xl text-gray-600 transition-all duration-300 relative overflow-hidden group ${isActive ? 'bg-gradient-to-r from-indigo-600 to-violet-600 font-bold text-white shadow-lg shadow-indigo-300/50 hover:shadow-indigo-400/50 hover:scale-[1.02]' : 'hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-sm hover:-translate-y-[1px]'
-          } ${isCollapsed ? 'justify-center h-12' : `justify-center md:justify-start md:px-4 md:pr-10 ${isHovered ? 'min-h-[3rem] py-2' : 'h-12'}`
-          }`}
+        aria-current={isActive ? 'page' : undefined}
+        aria-label={isCollapsed ? label : undefined}
+        title={isCollapsed ? label : undefined}
+        className={`flex min-h-11 items-center gap-3 border-l-3 py-2 text-sm transition-colors duration-200 hover:bg-ink/6 ${isActive ? 'border-oxblood bg-ink/8 font-medium text-ink' : 'border-transparent text-ink/80 hover:text-ink'} ${isCollapsed ? 'justify-center pr-1' : 'pl-4 pr-11'}`}
       >
-        {isActive && <div className="absolute left-0 top-0 bottom-0 w-1 bg-white/30 rounded-r-full" />}
-        <div className={`flex min-w-0 z-10 relative ${isHovered ? 'items-start' : 'items-center'}`}>
-          {React.cloneElement(icon, {
-            className: `w-6 h-6 shrink-0 transition-transform duration-300 group-hover:scale-110 ${isHovered ? 'mt-0.5' : ''} ${isCollapsed ? '' : 'md:mr-4'}`,
-          })}
-          {!isCollapsed && (
-            <span className={`hidden md:inline text-md leading-snug ${isHovered ? '' : 'truncate'}`}>{label}</span>
-          )}
-        </div>
+        {React.cloneElement(icon, { className: 'h-4.5 w-4.5 shrink-0' })}
+        {!isCollapsed && <span className="leading-snug">{label}</span>}
       </Link>
-      
-      {/* Quick Add button on hover - positioned absolutely */}
-      {addPath && !isCollapsed && isHovered && (
+
+      {addPath && !isCollapsed && (
         <button
+          type="button"
           onClick={handleAddClick}
-          className="absolute right-2 top-1/2 -translate-y-1/2 hidden md:flex items-center justify-center w-7 h-7 rounded-md bg-green-50 text-green-600 hover:bg-green-100 hover:text-green-700 transition-all duration-150"
-          title="Add New"
+          aria-label={`Add to ${label}`}
+          title="Add new"
+          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center text-ink/70 transition-opacity duration-150 hover:text-oxblood focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
         >
-          <FiPlus className="w-4 h-4" />
+          <FiPlus className="h-4 w-4" />
         </button>
       )}
-      
+
       {/* Collapsed mode - tooltip with label and add option */}
       {isCollapsed && isHovered && (
         <div className="absolute left-full top-0 ml-2 z-[100] flex flex-col bg-white rounded-lg shadow-xl border border-gray-200 py-2 px-1 min-w-max">
@@ -203,11 +198,11 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
       )}
 
       <div
-        className={`iqac-sidebar flex flex-col shadow-lg transition-all duration-300 ease-in-out fixed lg:sticky top-0 h-screen z-50 lg:z-20 ${isCollapsed ? 'w-20' : 'w-72'
+        className={`iqac-sidebar flex flex-col transition-all duration-300 ease-in-out fixed lg:sticky top-0 h-screen z-50 lg:z-20 ${isCollapsed ? 'w-20' : 'w-72'
           } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
       <div
-        className={`flex h-16 sm:h-20 shrink-0 items-center border-b border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-white ${isCollapsed ? 'justify-center px-1' : 'justify-between px-4'
+        className={`flex h-16 sm:h-20 shrink-0 items-center border-b border-ink/20 ${isCollapsed ? 'justify-center px-1' : 'justify-between px-4'
           }`}
       >
         <Link
@@ -216,22 +211,24 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
           className={`items-center ${isCollapsed ? 'hidden' : 'flex min-w-0'
             }`}
         >
-          <img src="/dtu_logo.jpeg" alt="DTU Logo" className="mr-3 h-10 sm:h-12 w-auto shrink-0 rounded-lg shadow-sm" />
-          <div className="min-w-0 hidden sm:block">
-            <span className="iqac-sidebar-brand block truncate text-lg font-extrabold tracking-wide">IQAC Portal</span>
-            <span className="block truncate text-xs font-medium text-indigo-600/80">{departmentLabel}</span>
+          <img src="/dtu_seal.png" alt="" className="mr-3 h-11 w-11 shrink-0" />
+          <div className="min-w-0">
+            <span className="at-title block truncate text-2xl leading-tight">IQAC Portal</span>
+            <span className="block truncate text-label text-ink/75">{departmentLabel}</span>
           </div>
         </Link>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1 rounded-full hover:bg-gray-100 hidden md:block"
+            aria-label={isCollapsed ? 'Expand menu' : 'Collapse menu'}
+            className="hidden cursor-pointer p-1.5 hover:bg-ink/8 lg:block"
           >
             {isCollapsed ? <FiChevronRight /> : <FiChevronLeft />}
           </button>
           <button
             onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu"
             className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
           >
             <FiX className="w-5 h-5 text-gray-600" />
@@ -240,7 +237,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
       </div>
       <nav className="flex-grow mt-4 overflow-y-auto">
         {!isCollapsed && (
-          <div className="hidden md:block px-4 pb-3">
+          <div className="px-4 pb-3">
             <div className="relative">
               <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -248,11 +245,13 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
                 placeholder="Search tables..."
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2 pl-9 pr-9 text-sm text-gray-700 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                aria-label="Search tables"
+                className="w-full py-2 pl-9 pr-9 text-sm"
               />
               {searchTerm && (
                 <button
                   onClick={() => setSearchTerm('')}
+                  aria-label="Clear search"
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
                 >
                   <FiX />
@@ -269,7 +268,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
         )}
 
         {!isCollapsed && (
-          <div className="hidden md:block">
+          <div>
             {accessibleTables.length === 0 && !searchTerm.trim() && (
               <div className="px-4 py-6 text-sm text-gray-500">
                 No tables are available for your role.

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FiX, FiClock, FiUser, FiActivity } from 'react-icons/fi';
 
@@ -26,18 +26,11 @@ const AuditLogModal = ({ metadata, onClose }) => {
         new Date(b.timestamp) - new Date(a.timestamp)
     );
 
-    useEffect(() => {
-        document.body.classList.add('audit-modal-open');
-        return () => {
-            document.body.classList.remove('audit-modal-open');
-        };
-    }, []);
-
     return createPortal(
         <>
-            {/* Invisible backdrop for click-outside to close */}
+            {/* Backdrop for click-outside to close */}
             <div 
-                className="fixed inset-0 z-50 bg-transparent"
+                className="fixed inset-0 z-50 bg-ink/50"
                 onClick={onClose} 
             />
             

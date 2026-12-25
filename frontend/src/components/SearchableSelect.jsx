@@ -42,16 +42,18 @@ const entityConfig = {
 };
 
 // Custom styles to match the existing form styling
-const customStyles = {
+export const customStyles = {
   control: (provided, state) => ({
     ...provided,
     minHeight: '48px',
-    backgroundColor: '#f3f4f6',
-    borderRadius: '0.5rem',
-    border: 'none',
-    boxShadow: state.isFocused ? '0 0 0 2px #6366f1' : 'none',
+    backgroundColor: '#f6f2ea',
+    borderRadius: 0,
+    borderColor: '#7d7368',
+    boxShadow: 'none',
+    outline: state.isFocused ? '2px solid #1f1a15' : 'none',
+    outlineOffset: '2px',
     '&:hover': {
-      border: 'none',
+      borderColor: '#1f1a15',
     },
   }),
   valueContainer: (provided) => ({
@@ -60,7 +62,7 @@ const customStyles = {
   }),
   placeholder: (provided) => ({
     ...provided,
-    color: '#9ca3af',
+    color: '#5c5349',
   }),
   input: (provided) => ({
     ...provided,
@@ -70,11 +72,11 @@ const customStyles = {
   option: (provided, state) => ({
     ...provided,
     backgroundColor: state.isSelected
-      ? '#6366f1'
+      ? '#1f1a15'
       : state.isFocused
-        ? '#e0e7ff'
-        : 'white',
-    color: state.isSelected ? 'white' : '#374151',
+        ? '#e4ddd0'
+        : '#f6f2ea',
+    color: state.isSelected ? '#f6f2ea' : '#1f1a15',
     padding: '12px 16px',
     cursor: 'pointer',
   }),
@@ -82,21 +84,22 @@ const customStyles = {
     ...provided,
     width: 'max-content',
     minWidth: '100%',
-    borderRadius: '0.5rem',
-    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+    borderRadius: 0,
+    border: '1px solid #1f1a15',
+    boxShadow: 'none',
     zIndex: 50,
   }),
   singleValue: (provided) => ({
     ...provided,
-    color: '#374151',
+    color: '#1f1a15',
   }),
   noOptionsMessage: (provided) => ({
     ...provided,
-    color: '#6b7280',
+    color: '#5c5349',
   }),
   loadingMessage: (provided) => ({
     ...provided,
-    color: '#6b7280',
+    color: '#5c5349',
   }),
 };
 

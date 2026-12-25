@@ -1,0 +1,427 @@
+/* The portal's "Atelier" look: warm paper, one ink, one oxblood accent, a large
+   serif for page titles and square corners. Adapted from the premium-atelier
+   starter; the status colours, filled buttons and compact tables are additions
+   for form and table screens.
+
+   The class `atelier` on <body> turns it on for the whole app. */
+
+@theme {
+    --color-bone: #ece7dd; /* the page */
+    --color-sheet: #f6f2ea; /* raised paper: panels, fields */
+    --color-ink: #1f1a15; /* text, rules, main buttons */
+    --color-oxblood: #7b2d1b; /* the one accent */
+
+    /* Status colours. Always shown with a text label, never alone. */
+    --color-status-info: #35566f;
+    --color-status-good: #3d5f3a;
+    --color-status-warn: #80560c;
+    --color-status-bad: #a3271f;
+
+    --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+    --font-body: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+    --text-hero: clamp(2.75rem, 1.6rem + 4.6vw, 5rem);
+    --text-hero--line-height: 0.95;
+    --text-hero--letter-spacing: -0.022em;
+
+    --text-headline: clamp(2.25rem, 1.8rem + 1.6vw, 3.25rem);
+    --text-headline--line-height: 1;
+    --text-headline--letter-spacing: -0.018em;
+
+    --text-chapter: clamp(1.625rem, 1.45rem + 0.6vw, 2rem);
+    --text-chapter--line-height: 1.1;
+    --text-chapter--letter-spacing: -0.01em;
+
+    --text-label: 0.8125rem;
+    --text-label--line-height: 1.45;
+
+    --radius-arch: 999rem;
+}
+
+@layer components {
+    .atelier {
+        background: var(--color-bone);
+        color: var(--color-ink);
+        font-family: var(--font-body);
+    }
+
+    .at-title {
+        @apply font-display font-medium lining-nums;
+    }
+
+    .at-sheet {
+        @apply border border-ink/20 bg-sheet;
+    }
+
+    .at-btn {
+        @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-ink/60 px-5 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-ink hover:bg-ink/5 disabled:cursor-not-allowed disabled:border-ink/25 disabled:text-ink/60 disabled:hover:bg-transparent;
+    }
+
+    .at-btn-primary {
+        @apply border-ink bg-ink text-sheet hover:bg-ink/85 disabled:border-transparent disabled:bg-ink/15 disabled:text-ink/70 disabled:hover:bg-ink/15;
+    }
+
+    .at-btn-danger {
+        @apply border-status-bad/70 text-status-bad hover:border-status-bad hover:bg-status-bad/10;
+    }
+
+    .at-btn-danger-solid {
+        @apply border-status-bad bg-status-bad text-sheet hover:bg-status-bad/85;
+    }
+
+    .at-link {
+        @apply cursor-pointer font-medium text-ink underline decoration-ink/50 underline-offset-4 transition-colors duration-200 hover:text-oxblood hover:decoration-oxblood;
+    }
+
+    .at-table {
+        @apply w-full text-left text-sm;
+    }
+
+    .at-table th {
+        @apply border-b border-ink/60 px-4 py-3 text-label font-medium text-ink/70 first:pl-0 last:pr-0;
+    }
+
+    .at-table td {
+        @apply border-b border-ink/15 px-4 py-3.5 align-top first:pl-0 last:pr-0;
+    }
+}
+
+/* Most components are still written with Tailwind's stock colour names. Here
+   those names resolve to paper, ink and the status colours. Screen only,
+   so the printed APAR form keeps its white pages. As a component is rewritten
+   with the tokens above it stops needing this block. */
+@media screen {
+    .atelier {
+        --color-white: var(--color-sheet);
+
+        --color-gray-50: #f0eae0;
+        --color-gray-100: #e5ded1;
+        --color-gray-200: #d3cabb;
+        --color-gray-300: #b3a898;
+        --color-gray-400: #70665a;
+        --color-gray-500: #62584d;
+        --color-gray-600: #524940;
+        --color-gray-700: #40382f;
+        --color-gray-800: #2c251f;
+        --color-gray-900: var(--color-ink);
+
+        --radius-sm: 0;
+        --radius-md: 0;
+        --radius-lg: 0;
+        --radius-xl: 0;
+        --radius-2xl: 0;
+        --radius-3xl: 0;
+    }
+
+    .atelier {
+        --color-indigo-50: #ebe4d8;
+        --color-indigo-100: #e0d8ca;
+        --color-indigo-200: #c9bfaf;
+        --color-indigo-300: #a99d8d;
+        --color-indigo-400: #62584d;
+        --color-indigo-500: var(--color-ink);
+        --color-indigo-600: var(--color-ink);
+        --color-indigo-700: #3a322a;
+        --color-indigo-800: #3a322a;
+        --color-indigo-900: var(--color-ink);
+
+
+        --color-blue-50: #e4e6e4;
+        --color-blue-100: #d8dddd;
+        --color-blue-200: #b3c0c6;
+        --color-blue-400: var(--color-status-info);
+        --color-blue-500: var(--color-status-info);
+        --color-blue-600: var(--color-status-info);
+        --color-blue-700: var(--color-status-info);
+        --color-blue-800: #27424f;
+        --color-blue-900: #27424f;
+
+        --color-green-50: #e7e8da;
+        --color-green-100: #dbdfcc;
+        --color-green-200: #b9c3a8;
+        --color-green-500: var(--color-status-good);
+        --color-green-600: var(--color-status-good);
+        --color-green-700: #31502f;
+        --color-green-800: #31502f;
+
+        --color-yellow-50: #f1e6cb;
+        --color-yellow-100: #ecdeb8;
+        --color-yellow-200: #d6bf87;
+        --color-yellow-500: var(--color-status-warn);
+        --color-yellow-600: #6c480a;
+        --color-yellow-700: #6c480a;
+        --color-yellow-800: #5b3d08;
+
+        --color-red-50: #f3e2da;
+        --color-red-100: #edd4ca;
+        --color-red-200: #d9a99d;
+        --color-red-400: var(--color-status-bad);
+        --color-red-500: var(--color-status-bad);
+        --color-red-600: var(--color-status-bad);
+        --color-red-700: #861d17;
+        --color-red-800: #861d17;
+        --color-red-900: #6d1712;
+
+        --color-slate-50: var(--color-gray-50);
+        --color-slate-100: var(--color-gray-100);
+        --color-slate-200: var(--color-gray-200);
+        --color-slate-300: var(--color-gray-300);
+        --color-slate-400: var(--color-gray-400);
+        --color-slate-500: var(--color-gray-500);
+        --color-slate-600: var(--color-gray-600);
+        --color-slate-700: var(--color-gray-700);
+        --color-slate-800: var(--color-gray-800);
+        --color-slate-900: var(--color-gray-900);
+        --color-purple-50: var(--color-indigo-50);
+        --color-purple-100: var(--color-indigo-100);
+        --color-purple-200: var(--color-indigo-200);
+        --color-purple-300: var(--color-indigo-300);
+        --color-purple-400: var(--color-indigo-400);
+        --color-purple-500: var(--color-indigo-500);
+        --color-purple-600: var(--color-indigo-600);
+        --color-purple-700: var(--color-indigo-700);
+        --color-purple-800: var(--color-indigo-800);
+        --color-purple-900: var(--color-indigo-900);
+        --color-violet-50: var(--color-indigo-50);
+        --color-violet-100: var(--color-indigo-100);
+        --color-violet-200: var(--color-indigo-200);
+        --color-violet-300: var(--color-indigo-300);
+        --color-violet-400: var(--color-indigo-400);
+        --color-violet-500: var(--color-indigo-500);
+        --color-violet-600: var(--color-indigo-600);
+        --color-violet-700: var(--color-indigo-700);
+        --color-violet-800: var(--color-indigo-800);
+        --color-violet-900: var(--color-indigo-900);
+        --color-fuchsia-50: var(--color-indigo-50);
+        --color-fuchsia-100: var(--color-indigo-100);
+        --color-fuchsia-200: var(--color-indigo-200);
+        --color-fuchsia-300: var(--color-indigo-300);
+        --color-fuchsia-400: var(--color-indigo-400);
+        --color-fuchsia-500: var(--color-indigo-500);
+        --color-fuchsia-600: var(--color-indigo-600);
+        --color-fuchsia-700: var(--color-indigo-700);
+        --color-fuchsia-800: var(--color-indigo-800);
+        --color-fuchsia-900: var(--color-indigo-900);
+        --color-emerald-50: var(--color-green-50);
+        --color-emerald-100: var(--color-green-100);
+        --color-emerald-200: var(--color-green-200);
+        --color-emerald-400: var(--color-status-good);
+        --color-emerald-500: var(--color-status-good);
+        --color-emerald-600: var(--color-status-good);
+        --color-emerald-700: #31502f;
+        --color-emerald-800: #31502f;
+        --color-emerald-900: #31502f;
+        --color-teal-50: var(--color-green-50);
+        --color-teal-100: var(--color-green-100);
+        --color-teal-200: var(--color-green-200);
+        --color-teal-400: var(--color-status-good);
+        --color-teal-500: var(--color-status-good);
+        --color-teal-600: var(--color-status-good);
+        --color-teal-700: #31502f;
+        --color-teal-800: #31502f;
+        --color-teal-900: #31502f;
+        --color-sky-50: var(--color-blue-50);
+        --color-sky-100: var(--color-blue-100);
+        --color-sky-200: var(--color-blue-200);
+        --color-sky-400: var(--color-blue-400);
+        --color-sky-500: var(--color-blue-500);
+        --color-sky-600: var(--color-blue-600);
+        --color-sky-700: var(--color-blue-700);
+        --color-sky-800: var(--color-blue-800);
+        --color-sky-900: var(--color-blue-900);
+        --color-cyan-50: var(--color-blue-50);
+        --color-cyan-100: var(--color-blue-100);
+        --color-cyan-200: var(--color-blue-200);
+        --color-cyan-400: var(--color-blue-400);
+        --color-cyan-500: var(--color-blue-500);
+        --color-cyan-600: var(--color-blue-600);
+        --color-cyan-700: var(--color-blue-700);
+        --color-cyan-800: var(--color-blue-800);
+        --color-cyan-900: var(--color-blue-900);
+        --color-amber-50: var(--color-yellow-50);
+        --color-amber-100: var(--color-yellow-100);
+        --color-amber-200: var(--color-yellow-200);
+        --color-amber-400: var(--color-status-warn);
+        --color-amber-500: var(--color-status-warn);
+        --color-amber-600: #6c480a;
+        --color-amber-700: #6c480a;
+        --color-amber-800: #5b3d08;
+        --color-amber-900: #5b3d08;
+        --color-orange-50: var(--color-yellow-50);
+        --color-orange-100: var(--color-yellow-100);
+        --color-orange-200: var(--color-yellow-200);
+        --color-orange-400: var(--color-status-warn);
+        --color-orange-500: var(--color-status-warn);
+        --color-orange-600: #6c480a;
+        --color-orange-700: #6c480a;
+        --color-orange-800: #5b3d08;
+        --color-orange-900: #5b3d08;
+        --color-yellow-400: var(--color-status-warn);
+        --color-yellow-900: #5b3d08;
+        --color-green-400: var(--color-status-good);
+        --color-green-900: #31502f;
+        --color-rose-50: var(--color-red-50);
+        --color-rose-100: var(--color-red-100);
+        --color-rose-200: var(--color-red-200);
+        --color-rose-400: var(--color-status-bad);
+        --color-rose-500: var(--color-status-bad);
+        --color-rose-600: var(--color-status-bad);
+        --color-rose-700: #861d17;
+        --color-rose-800: #861d17;
+        --color-red-300: #c98577;
+    }
+
+    /* No shadows, blur or background textures. */
+    .atelier [class*='shadow'] {
+        box-shadow: none;
+    }
+
+    .atelier [class*='backdrop-blur'] {
+        backdrop-filter: none;
+    }
+
+    /* Menus and dialogs that were see-through glass. */
+    .atelier [class*='backdrop-blur'][class*='bg-white/'][class*='absolute'] {
+        background-color: var(--color-sheet);
+        border-color: var(--color-ink);
+    }
+
+    .atelier .rounded {
+        border-radius: 0;
+    }
+
+    /* Page and section titles use the serif; smaller headings stay in the sans. */
+    .atelier h1 {
+        font-family: var(--font-display);
+        font-size: var(--text-headline);
+        font-weight: 500;
+        font-variant-numeric: lining-nums;
+        line-height: var(--text-headline--line-height);
+        letter-spacing: var(--text-headline--letter-spacing);
+        color: var(--color-ink);
+    }
+
+    .atelier h1.text-hero {
+        font-size: var(--text-hero);
+        line-height: var(--text-hero--line-height);
+    }
+
+    .atelier h2,
+    .atelier form h3 {
+        font-family: var(--font-display);
+        font-size: var(--text-chapter);
+        font-weight: 500;
+        font-variant-numeric: lining-nums;
+        line-height: var(--text-chapter--line-height);
+        letter-spacing: var(--text-chapter--letter-spacing);
+        color: var(--color-ink);
+    }
+
+    /* Labels in sentence case, and nothing smaller than 12px. */
+    .atelier .uppercase {
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    .atelier [class*='text-[10px]'],
+    .atelier [class*='text-[11px]'] {
+        font-size: 0.75rem;
+    }
+
+    /* Pop-up messages: a plain sheet, with the colour in the text and border. */
+    .atelier [data-sonner-toaster][data-sonner-theme] {
+        --border-radius: 0;
+        --normal-bg: var(--color-sheet);
+        --normal-border: var(--color-ink);
+        --normal-text: var(--color-ink);
+        --success-bg: var(--color-sheet);
+        --success-border: var(--color-status-good);
+        --success-text: var(--color-status-good);
+        --info-bg: var(--color-sheet);
+        --info-border: var(--color-status-info);
+        --info-text: var(--color-status-info);
+        --warning-bg: var(--color-sheet);
+        --warning-border: var(--color-status-warn);
+        --warning-text: var(--color-status-warn);
+        --error-bg: var(--color-sheet);
+        --error-border: var(--color-status-bad);
+        --error-text: var(--color-status-bad);
+        font-family: var(--font-body);
+    }
+
+    .atelier [data-sonner-toast][data-styled] {
+        box-shadow: none;
+    }
+
+    /* Square badges and markers. Spinners stay round. */
+    .atelier .rounded-full:not(.animate-spin) {
+        border-radius: 0;
+    }
+
+    /* Nothing jumps or grows on hover. */
+    .atelier [class*='hover:-translate-y']:hover {
+        translate: none;
+    }
+
+    .atelier [class*='hover:scale']:hover {
+        scale: none;
+    }
+
+    /* Fields: a border strong enough to see, and a flat look when locked. */
+    .atelier input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [role='combobox']),
+    .atelier select,
+    .atelier textarea {
+        border: 1px solid color-mix(in srgb, var(--color-ink) 60%, transparent);
+        border-radius: 0;
+        background-color: var(--color-sheet);
+        color: var(--color-ink);
+        box-shadow: none;
+    }
+
+    .atelier input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [role='combobox']):is(:disabled, :read-only),
+    .atelier select:disabled,
+    .atelier textarea:is(:disabled, :read-only) {
+        border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
+        background-color: color-mix(in srgb, var(--color-bone) 65%, var(--color-sheet));
+        color: color-mix(in srgb, var(--color-ink) 82%, transparent);
+        opacity: 1;
+    }
+
+    .atelier select:not([multiple]) {
+        appearance: none;
+        padding-right: 2.5rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%231f1a15' stroke-width='1.3'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.9rem center;
+        background-size: 0.75rem;
+    }
+
+    .atelier ::placeholder {
+        color: color-mix(in srgb, var(--color-ink) 65%, transparent);
+        opacity: 1;
+    }
+
+    .atelier :is(input[type='checkbox'], input[type='radio']) {
+        accent-color: var(--color-ink);
+    }
+
+    .atelier :focus-visible {
+        outline: 2px solid var(--color-ink);
+        outline-offset: 3px;
+    }
+
+    .atelier ::selection {
+        background: var(--color-oxblood);
+        color: var(--color-sheet);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .atelier *,
+    .atelier *::before,
+    .atelier *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

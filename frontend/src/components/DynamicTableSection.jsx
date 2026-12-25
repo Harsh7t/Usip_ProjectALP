@@ -1013,7 +1013,7 @@ export default function DynamicTableSection({
                     </div>
                     <div className="flex justify-end gap-3 mt-6">
                         <button type="button" onClick={handleCancel} className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</button>
-                        <button type="button" onClick={handleSave} className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center">
+                        <button type="button" onClick={handleSave} className="at-btn at-btn-primary">
                             <FiSave className="mr-2" /> Save Entry
                         </button>
                     </div>
@@ -1025,7 +1025,7 @@ export default function DynamicTableSection({
                     <button
                         type="button"
                         onClick={handleStartAdd}
-                        className="flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700"
+                        className="at-btn at-btn-primary"
                     >
                         <FiPlus className="mr-2" />
                         Add Entry
