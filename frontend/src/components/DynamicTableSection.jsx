@@ -11,6 +11,8 @@ import { isDecimalField, isSerialNumberField, sanitizeNumberInput, sanitizeSeria
 
 
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function DynamicTableSection({
     title,
     fields,
@@ -173,7 +175,6 @@ export default function DynamicTableSection({
 
     const validateField = (field, val, currentItem) => {
         const errors = [];
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         
         const isRequired = field.required || (typeof field.requiredIf === 'function' && field.requiredIf(currentItem));
         const isEmpty = val === undefined || val === null || val === '' || (typeof val === 'string' && !val.trim()) || val === 'Select...';
@@ -203,7 +204,7 @@ export default function DynamicTableSection({
         }
         if (field.type === 'email') {
             const normalized = String(val).trim();
-            if (!emailRegex.test(normalized)) {
+            if (!EMAIL_REGEX.test(normalized)) {
                 errors.push(`Must be a valid email address`);
             }
         }
@@ -372,7 +373,7 @@ export default function DynamicTableSection({
                         // Email format validation for nested email fields
                         if (!isEmpty && subF.type === 'email') {
                             const normalizedSub = String(subVal).trim();
-                            if (!emailRegex.test(normalizedSub)) {
+                            if (!EMAIL_REGEX.test(normalizedSub)) {
                                 validationErrors.push(`${field.label} (item ${sIdx + 1}): ${subF.label} must be a valid email address`);
                             }
                         }
@@ -410,7 +411,7 @@ export default function DynamicTableSection({
                         // Email format validation for nested email fields
                         if (!isEmpty && subF.type === 'email') {
                             const normalizedSub = String(subVal).trim();
-                            if (!emailRegex.test(normalizedSub)) {
+                            if (!EMAIL_REGEX.test(normalizedSub)) {
                                 validationErrors.push(`${field.label} (item ${sIdx + 1}): ${subF.label} must be a valid email address`);
                             }
                         }
@@ -578,12 +579,11 @@ export default function DynamicTableSection({
         }
 
         // Validate email format for any email sub-fields
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         const invalidEmails = [];
         subFields.forEach(subF => {
             if (subF.type === 'email') {
                 const val = (newItem[subF.key] || '').toString().trim();
-                if (val && !emailRegex.test(val)) invalidEmails.push(subF.label);
+                if (val && !EMAIL_REGEX.test(val)) invalidEmails.push(subF.label);
             }
         });
         if (invalidEmails.length > 0) {
