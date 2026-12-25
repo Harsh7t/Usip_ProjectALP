@@ -1,7 +1,8 @@
 import React from 'react';
+import { REPORTING_ACTION_STATUSES } from '../../config/aparRoles.js';
 
 export default function PartVAssessment({ formData, updateAssessment, activeRole, formStatus }) {
-  const isDisabled = activeRole !== 'Reporting Officer' || formStatus !== 'Submitted';
+  const isDisabled = activeRole !== 'Reporting Officer' || !REPORTING_ACTION_STATUSES.includes(formStatus);
   const requiresAssessment = !isDisabled;
   const requiredProps = requiresAssessment ? { required: true, 'aria-required': 'true' } : {};
 

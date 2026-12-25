@@ -3,6 +3,7 @@ import { ApiError } from "../utils/api-error.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { resolveToReadableId } from "../utils/apar-helpers.js";
 import { assertFacultyAccess, assertOwnRecord, assertAssignedOfficer, buildListFormsQuery } from "../utils/apar-access.js";
+import { isbnMatcher, normalizeIsbn } from "../utils/isbn.util.js";
 import { normalizeRoleValue, ROLES as APAR_ROLES } from "../config/aparRoles.js";
 import { AparForm } from "../models/aparForm.model.js";
 import { findUsersByOfficerMapping } from "../data-access/users.data-access.js";
@@ -825,7 +826,7 @@ const getResearchDuplicateKey = (sectionKey, item = {}) => {
         case 'conferences':
             return join(item.paper_id) || join(item.title || item.title_of_paper, item.name_of_conference, monthYear(item.year_of_publication));
         case 'books':
-            return join(item.publication_id) || join(item.isbn_number) || join(item.title_of_book, item.title_of_chapter, monthYear(item.year));
+            return join(item.publication_id) || join(normalizeIsbn(item.isbn_number)) || join(item.title_of_book, item.title_of_chapter, monthYear(item.year));
         case 'projects':
             return join(item.project_id || item.funding_id) || join(item.sanction_number) || join(item.title_research || item.title, item.funding_agency_name, monthYear(item.year_of_sanction));
         case 'consultancy':
@@ -1473,8 +1474,8 @@ const saveToMonthly = asyncHandler(async (req, res) => {
             external_contributors: Array.isArray(item.external_contributors) ? item.external_contributors : [],
             metadata: { created_by: faculty_id, change_log: [{ action: 'updated', user_id: faculty_id, changes: 'Synced from APAR monthly save' }] }
         });
-        const filter = buildUpsertFilter('publication_id', item.publication_id, publication_id, item.isbn_number
-            ? { type: 'book', isbn_number: item.isbn_number }
+        const filter = buildUpsertFilter('publication_id', item.publication_id, publication_id, isbnMatcher(item.isbn_number)
+            ? { type: 'book', isbn_number: { $regex: isbnMatcher(item.isbn_number) } }
             : {
                 type: 'book',
                 title_of_book: exactText(item.title_of_book),
@@ -2541,7 +2542,7 @@ const isDuplicateEntry = (entry1, entry2, type) => {
         case 'books':
             // Check Book Title OR ISBN (if available)
             if (entry1.isbn_number && entry2.isbn_number) {
-                return normalize(entry1.isbn_number) === normalize(entry2.isbn_number);
+                return normalizeIsbn(entry1.isbn_number) === normalizeIsbn(entry2.isbn_number);
             }
             return normalize(entry1.title_of_book) === normalize(entry2.title_of_book) &&
                 normalize(entry1.title_of_chapter) === normalize(entry2.title_of_chapter) &&

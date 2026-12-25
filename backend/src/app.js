@@ -23,31 +23,8 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: isProduction ? 'same-origin' : 'cross-origin' }
 }))
 
-app.use(globalRateLimiter)
-
-app.use(express.json({
-    limit: process.env.JSON_BODY_LIMIT || '2mb'
-}))
-
-app.use(express.urlencoded({
-    extended: true,
-    limit: process.env.JSON_BODY_LIMIT || '2mb'
-}))
-
-//app.use(upload.any())
-
-// Nothing under public/ is served anonymously: uploaded files are confidential.
-// Locally stored uploads are only readable with a valid session.
-app.use('/uploads', authenticate, express.static('public/uploads', {
-    index: false,
-    dotfiles: 'deny',
-    setHeaders: (res) => {
-        res.setHeader('X-Content-Type-Options', 'nosniff')
-        res.setHeader('Content-Disposition', 'attachment')
-        res.setHeader('Cache-Control', 'private, no-store')
-    }
-}))
-
+// CORS runs before the rate limiter: without its headers the browser hides a 429
+// and reports a bare "Network Error". Cookies are needed to count per user.
 const rawOrigins = process.env.ORIGIN ? process.env.ORIGIN.split(',').map((value) => value.trim()).filter(Boolean) : []
 const allowedOrigins = rawOrigins.length > 0 ? rawOrigins : undefined
 
@@ -71,6 +48,33 @@ app.use(cors({
 }))
 
 app.use(cookieParser())
+
+app.use(globalRateLimiter)
+// A disallowed origin fails in cors() and skips normal middleware; count it too.
+app.use((err, req, res, next) => globalRateLimiter(req, res, () => next(err)))
+
+app.use(express.json({
+    limit: process.env.JSON_BODY_LIMIT || '2mb'
+}))
+
+app.use(express.urlencoded({
+    extended: true,
+    limit: process.env.JSON_BODY_LIMIT || '2mb'
+}))
+
+//app.use(upload.any())
+
+// Nothing under public/ is served anonymously: uploaded files are confidential.
+// Locally stored uploads are only readable with a valid session.
+app.use('/uploads', authenticate, express.static('public/uploads', {
+    index: false,
+    dotfiles: 'deny',
+    setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff')
+        res.setHeader('Content-Disposition', 'attachment')
+        res.setHeader('Cache-Control', 'private, no-store')
+    }
+}))
 
 app.get('/api/v1/csrf-token', getCsrfToken)
 app.use(csrfProtection)

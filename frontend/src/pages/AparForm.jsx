@@ -28,6 +28,9 @@ import { useSocket } from '../context/SocketContext.jsx';
 import { normalizeQualifications, hasRequiredGraduation } from '../utils/qualification.util.js';
 import { getAcademicYearFromAparForm, normalizeAcademicYear } from '../utils/academicYear.util.js';
 import { validatePersonalData } from '../utils/personal.validation.util.js';
+import { isDecimalField, isSerialNumberField, sanitizeNumberInput, sanitizeSerialNumber } from '../utils/aparInput.util.js';
+import { getStepStorageKey, parseSavedStep } from '../utils/aparStep.util.js';
+import { REPORTING_ACTION_STATUSES } from '../config/aparRoles.js';
 // import {validateOptionalDocuments } from './Apar/PartII.jsx';
 
 const toTitle = (value) => String(value || '')
@@ -484,21 +487,6 @@ export default function AparForm() {
     const { socket } = useSocket(); 
     const navigate = useNavigate();
     const location = useLocation();
-    const [currentStep, setCurrentStep] = useState(() => {
-        try {
-            const savedStep = sessionStorage.getItem('apar_current_step');
-            return savedStep ? parseInt(savedStep, 10) : 1;
-        } catch (e) {
-            return 1;
-        }
-    });
-
-    React.useEffect(() => {
-        try {
-            sessionStorage.setItem('apar_current_step', currentStep);
-        } catch (e) {}
-    }, [currentStep]);
-    
     const [loginData, setLoginData] = useState({ id: '', password: '', role: 'Officer (Graded)' });
     const aparUser = useSelector((state) => state.aparAuth.user);
     const aparRole = useSelector((state) => state.aparAuth.role);
@@ -510,6 +498,36 @@ export default function AparForm() {
         if (activeRole === 'Reviewing Officer') return 7;
         return 5;
     };
+
+    const selectedAy = reduxAy || loginData.academic_year || location.state?.ay;
+    const stepStorageKey = getStepStorageKey(aparUser?.id, activeRole, selectedAy);
+    const [currentStep, setCurrentStep] = useState(() => {
+        try {
+            return parseSavedStep(sessionStorage.getItem(stepStorageKey), getSteps());
+        } catch {
+            return 1;
+        }
+    });
+
+    React.useEffect(() => {
+        try {
+            sessionStorage.setItem(stepStorageKey, currentStep);
+        } catch {
+            // Storage can be unavailable; the step is then just not remembered.
+        }
+    }, [stepStorageKey, currentStep]);
+
+    // Notifications and bookmarks open /apar-form without a year. Nothing could be
+    // saved in that state, so send the officer to the dashboard to pick one.
+    const needsAcademicYear = Boolean(aparUser) && activeRole === 'Officer (Graded)' && !selectedAy;
+    React.useEffect(() => {
+        if (needsAcademicYear) {
+            navigate('/apar/dashboard', {
+                replace: true,
+                state: { notice: 'Choose an academic year below to open your APAR form.' }
+            });
+        }
+    }, [needsAcademicYear, navigate]);
 
     const handleSaveMonthly = async () => {
         if (isReadOnlyMode()) return;
@@ -754,6 +772,7 @@ export default function AparForm() {
     const [submitConfirmModal, setSubmitConfirmModal] = useState({ open: false, type: null, status: null });
 
     const lastEventRef = React.useRef(0);
+    const draftErrorRef = React.useRef('');
 
     const requestDelete = (section, field, index) => {
         setDeleteModal({ open: true, section, field, index });
@@ -772,6 +791,11 @@ export default function AparForm() {
         if (v === '') return v;
         const lower = path.toLowerCase();
         if (lower.includes('email')) return sanitizeEmail(v);
+        if (lower.startsWith('research.')) {
+            const key = lower.split('.').pop();
+            if (isDecimalField(key)) return sanitizeNumberInput(key, v);
+            if (isSerialNumberField(key)) return sanitizeSerialNumber(v);
+        }
         if (
             lower.includes('url') || lower.includes('link') || lower.includes('http') || lower.includes('website') ||
             lower.includes('immovable_property_return') || lower.includes('health_checkup_file') || lower.includes('document') || lower.includes('doi')
@@ -1010,6 +1034,9 @@ export default function AparForm() {
         timeline: {}
     });
 
+    const [formLoadError, setFormLoadError] = useState('');
+    const formLoadedRef = React.useRef(false);
+
     const fetchFormData = useCallback(async (gradedId, ay) => {
         if (!gradedId) return;
         try {
@@ -1050,6 +1077,8 @@ export default function AparForm() {
 
             const mongoRes = await AparFormGradedService.getForm(gradedId, ay)
             const mongoData = mongoRes.data || mongoRes
+            formLoadedRef.current = true;
+            setFormLoadError('');
             if (mongoData && mongoData.faculty_id) {
                 if (mongoData.status) {
                     setFormStatus(mongoData.status);
@@ -1084,6 +1113,11 @@ export default function AparForm() {
 
         } catch (e) {
             console.error("Auto-refresh failed", e);
+            // A failed background refresh keeps the data already on screen. A failed
+            // first load must not show an empty form that looks like lost work.
+            if (!formLoadedRef.current) {
+                setFormLoadError(e.response?.data?.message || 'The server could not be reached. Please try again.');
+            }
         }
     }, []); 
 
@@ -1467,6 +1501,7 @@ export default function AparForm() {
         }
 
         setIsSavingDraft(true);
+        draftErrorRef.current = '';
         try {
             const ay = reduxAy || loginData.academic_year || (location.state?.ay) || (() => {
                 const start = dataToSave.personal.report_start_date
@@ -1498,6 +1533,7 @@ export default function AparForm() {
             return true;
         } catch (e) {
             console.error('Save draft failed:', e.response?.data || e);
+            draftErrorRef.current = e.response?.data?.message || '';
             if (!silent) {
                 const msg = e.response?.data?.message || 'Failed to auto-save progress';
                 toast.error(msg);
@@ -1641,7 +1677,11 @@ export default function AparForm() {
             // 3. Save draft and proceed
             if (activeRole === 'Officer (Graded)') {
                 const saved = await handleSaveDraft(true);
-                if (saved) toast.success('Draft saved');
+                if (!saved) {
+                    toast.error(`${draftErrorRef.current || 'Your draft could not be saved.'} You are still on this step; please try again.`);
+                    return;
+                }
+                toast.success('Draft saved');
             }
             setCurrentStep(currentStep + 1);
             window.scrollTo(0, 0);
@@ -1836,6 +1876,11 @@ export default function AparForm() {
             }
 
             await AparFormGradedService.submit(submitPayload);
+            try {
+                sessionStorage.removeItem(stepStorageKey);
+            } catch {
+                // Nothing to clear when storage is unavailable.
+            }
             toast.success('APAR Form Submitted Successfully!');
             navigate('/apar/dashboard');
         } catch (e) {
@@ -2328,7 +2373,14 @@ export default function AparForm() {
                                 </div>
                             </div>
                         ) : null}
-                        {(!(activeRole === 'Officer (Graded)') || !profileGate.checked || profileGate.ok) && (
+                        {activeRole === 'Officer (Graded)' && formLoadError && (
+                            <div role="alert" className="p-6 mb-6 border border-red-200 bg-red-50 rounded-lg">
+                                <h3 className="text-lg font-semibold text-red-800 mb-2">Your APAR form could not be loaded</h3>
+                                <p className="text-sm text-red-800">{formLoadError}</p>
+                                <button type="button" onClick={() => fetchFormData(gradedId, selectedAy)} className="mt-4 px-4 py-2 rounded-md bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Try again</button>
+                            </div>
+                        )}
+                        {(!(activeRole === 'Officer (Graded)') || ((!profileGate.checked || profileGate.ok) && !formLoadError)) && (
                         <>
                         <div className="border-b-2 border-gray-200 pb-6 mb-8">
                             <div className="flex items-center justify-center gap-6 mb-6">
@@ -2514,7 +2566,7 @@ export default function AparForm() {
 
                                         {currentStep === totalSteps ? (
                                             <>
-                                                {activeRole === 'Reporting Officer' && formStatus === 'Submitted' && (
+                                                {activeRole === 'Reporting Officer' && REPORTING_ACTION_STATUSES.includes(formStatus) && (
                                                     <div className="flex gap-4">
                                                         <button
                                                             type="button"

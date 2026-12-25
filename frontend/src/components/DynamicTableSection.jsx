@@ -5,6 +5,7 @@ import SearchableSelect from './SearchableSelect';
 import FileUpload from './FileUpload';
 import { StudentService } from '../services/student.services.js';
 import { Api } from '../api/Api.js';
+import { isDecimalField, isSerialNumberField, sanitizeNumberInput, sanitizeSerialNumber } from '../utils/aparInput.util.js';
 
 // ... (existing imports)
 
@@ -77,7 +78,6 @@ export default function DynamicTableSection({
     const sanitizeAlphaNum = (s) => String(s || '').replace(/[^A-Za-z0-9 ]+/g, '');
     const sanitizeEmail = (s) => String(s || '').replace(/[^A-Za-z0-9@._+\-]+/g, '');
     const sanitizeUrl = (s) => String(s || '').replace(/[^A-Za-z0-9:\/?&=._#%\-]+/g, '');
-    const sanitizeNumeric = (s) => String(s || '').replace(/[^0-9]+/g, '');
     const sanitizeForResearchKey = (key, value, type) => {
         const v = String(value ?? '');
         if (v === '') return v;
@@ -85,8 +85,10 @@ export default function DynamicTableSection({
         if (type === 'email' || lower.includes('email')) return sanitizeEmail(v);
         if (lower.includes('url') || lower.includes('link') || lower.includes('http') || lower.includes('doi')) return sanitizeUrl(v);
         if (type === 'date') return v;
+        if (isDecimalField(key)) return sanitizeNumberInput(key, v);
+        if (isSerialNumberField(key)) return sanitizeSerialNumber(v);
         if (type === 'month' || /(^|_)(year_of_publication|registration_year|year_of_sanction|academic_year|year)($|_)/.test(lower)) return v.replace(/[^0-9\-]+/g, '');
-        if (type === 'number' || /(amount|volume|page_numbers|citation_count|duration_hours|duration_days|number_of_participants|monetary_value|impact_factor)\b/.test(lower)) return sanitizeNumeric(v);
+        if (type === 'number' || /(amount|volume|page_numbers|citation_count|duration_hours|duration_days|number_of_participants|monetary_value|impact_factor)\b/.test(lower)) return sanitizeNumberInput(key, v);
         if (/(remarks|outcome|reason|description|details)\b/.test(lower)) return sanitizeAlphaNum(v);
         return sanitizeAlphaNum(v);
     };
@@ -904,7 +906,7 @@ export default function DynamicTableSection({
                                                                             } else if (subF.type === 'year') {
                                                                                 inputValue = inputValue.replace(/\D/g, '').slice(0, 4);
                                                                             } else if (subF.type === 'number') {
-                                                                                inputValue = inputValue.replace(/[^0-9]/g, '');
+                                                                                inputValue = sanitizeNumberInput(subF.key, inputValue);
                                                                             } else if (subF.pattern === '^[0-9-]+$') {
                                                                                 inputValue = inputValue.replace(/[^0-9-]/g, '');
                                                                             } else if (subF.pattern === '^[a-zA-Z0-9]+$') {
@@ -915,7 +917,7 @@ export default function DynamicTableSection({
                                                                         }}
                                                                         min={subF.type === 'monthYear' ? getMonthInputBoundary(subF.min, '01') : subF.min}
                                                                         max={subF.type === 'monthYear' ? getMonthInputBoundary(subF.max, '12') : subF.max}
-                                                                        step={subF.step}
+                                                                        step={subF.step ?? (isDecimalField(subF.key) ? 'any' : undefined)}
                                                                         inputMode={subF.inputMode}
                                                                         pattern={subF.pattern}
                                                                         maxLength={subF.maxLength}
@@ -955,7 +957,7 @@ export default function DynamicTableSection({
                                                 } else if (f.type === 'year') {
                                                     inputValue = inputValue.replace(/\D/g, '').slice(0, 4);
                                                 } else if (f.type === 'number') {
-                                                    inputValue = inputValue.replace(/[^0-9]/g, '');
+                                                    inputValue = sanitizeNumberInput(f.key, inputValue);
                                                 } else if (f.pattern === '^[0-9-]+$') {
                                                     inputValue = inputValue.replace(/[^0-9-]/g, '');
                                                 } else if (f.pattern === '^[a-zA-Z0-9]+$') {
@@ -966,7 +968,7 @@ export default function DynamicTableSection({
                                             }}
                                             min={f.type === 'monthYear' ? getMonthInputBoundary(f.min, '01') : f.min}
                                             max={f.type === 'monthYear' ? getMonthInputBoundary(f.max, '12') : f.max}
-                                            step={f.step}
+                                            step={f.step ?? (isDecimalField(f.key) ? 'any' : undefined)}
                                             inputMode={f.inputMode}
                                             pattern={f.pattern}
                                             maxLength={f.maxLength}
