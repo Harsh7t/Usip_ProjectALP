@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { getReportOwner, isInternalExportField } from '../utils/exportRecord.util.js';
+import { EXPORT_COLORS, wordColor } from '../utils/exportColors.js';
 import { selectAparAcademicYear } from '../store/slices/aparAuthSlice.js';
 import { AparFormGradedService } from '../services/apar_form_graded.services.js'
 import { aparFormReportingService } from '../services/apar_form_reporting.service.js'
@@ -406,17 +407,21 @@ const createAparExportTables = (formData, isDocument = false) => {
     return tables;
 };
 
-const createWordCell = (text, bold = false, isHeader = false) => new TableCell({
-    width: { size: 10, type: WidthType.AUTO },
+// A4 landscape between 0.5 inch margins, in twentieths of a point. Pages, Google
+// Docs and previews need real column widths; only Word works them out itself.
+const WORD_TABLE_WIDTH = 15398;
+
+const createWordCell = (text, width, bold = false, isHeader = false) => new TableCell({
+    width: { size: width, type: WidthType.DXA },
     margins: { top: 150, bottom: 150, left: 150, right: 150 },
-    shading: isHeader ? { fill: "4F46E5" } : undefined,
+    shading: isHeader ? { fill: wordColor('ink') } : undefined,
     children: String(text ?? '').split('\n').map(line => new Paragraph({
         spacing: { after: 120, before: 60 },
         children: [new TextRun({ 
             text: line || ' ', 
             bold, 
             size: isHeader ? 24 : 22, 
-            color: isHeader ? "FFFFFF" : "333333",
+            color: wordColor(isHeader ? 'white' : 'ink'),
             font: "Calibri"
         })]
     }))
@@ -425,27 +430,29 @@ const createWordCell = (text, bold = false, isHeader = false) => new TableCell({
 const createWordTable = (columns, rows) => {
     const safeRows = rows.length ? rows : [{ Message: 'No entries' }];
     const safeColumns = columns.length ? columns : getColumns(safeRows);
+    const columnWidth = Math.floor(WORD_TABLE_WIDTH / safeColumns.length);
     
     return new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
+        width: { size: columnWidth * safeColumns.length, type: WidthType.DXA },
+        columnWidths: safeColumns.map(() => columnWidth),
         borders: {
-            top: { style: BorderStyle.SINGLE, size: 4, color: "CCCCCC" },
-            bottom: { style: BorderStyle.SINGLE, size: 4, color: "CCCCCC" },
-            left: { style: BorderStyle.SINGLE, size: 4, color: "CCCCCC" },
-            right: { style: BorderStyle.SINGLE, size: 4, color: "CCCCCC" },
-            insideHorizontal: { style: BorderStyle.SINGLE, size: 4, color: "E5E7EB" },
-            insideVertical: { style: BorderStyle.SINGLE, size: 4, color: "E5E7EB" }
+            top: { style: BorderStyle.SINGLE, size: 4, color: wordColor('line') },
+            bottom: { style: BorderStyle.SINGLE, size: 4, color: wordColor('line') },
+            left: { style: BorderStyle.SINGLE, size: 4, color: wordColor('line') },
+            right: { style: BorderStyle.SINGLE, size: 4, color: wordColor('line') },
+            insideHorizontal: { style: BorderStyle.SINGLE, size: 4, color: wordColor('line') },
+            insideVertical: { style: BorderStyle.SINGLE, size: 4, color: wordColor('line') }
         },
         rows: [
             new TableRow({
                 tableHeader: true,
-                children: safeColumns.map(column => createWordCell(column, true, true))
+                children: safeColumns.map(column => createWordCell(column, columnWidth, true, true))
             }),
             ...safeRows.map((row, index) => new TableRow({
                 children: safeColumns.map(column => {
-                    const cell = createWordCell(row[column], false, false);
+                    const cell = createWordCell(row[column], columnWidth);
                     if (index % 2 === 1) {
-                        cell.options.shading = { fill: "F9FAFB" };
+                        cell.options.shading = { fill: wordColor('stripe') };
                     }
                     return cell;
                 })
@@ -1244,14 +1251,14 @@ export default function AparForm() {
                 // Official Header
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(15);
-                doc.setTextColor(31, 41, 55); 
+                doc.setTextColor(EXPORT_COLORS.ink);
                 doc.text("DELHI TECHNOLOGICAL UNIVERSITY", pageWidth / 2, 35, { align: 'center' });
                 
                 doc.setFontSize(12);
-                doc.setTextColor(79, 70, 229); 
+                doc.setTextColor(EXPORT_COLORS.accent);
                 doc.text(`Annual Performance Assessment Report (APAR) - ${owner.ay}`, pageWidth / 2, 53, { align: 'center' });
                 
-                doc.setDrawColor(229, 231, 235);
+                doc.setDrawColor(EXPORT_COLORS.line);
                 doc.setLineWidth(1);
                 doc.line(40, 65, pageWidth - 40, 65);
 
@@ -1259,7 +1266,7 @@ export default function AparForm() {
                 const str = `Page ${pageNumber}`;
                 doc.setFontSize(8);
                 doc.setFont("helvetica", "normal");
-                doc.setTextColor(156, 163, 175);
+                doc.setTextColor(EXPORT_COLORS.muted);
                 doc.text(
                     `Generated on ${new Date().toLocaleDateString('en-GB')} at ${new Date().toLocaleTimeString('en-GB')} | Faculty: ${formData?.personal?.name || aparUser?.name || ''}`,
                     40, pageHeight - 20
@@ -1277,7 +1284,7 @@ export default function AparForm() {
 
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(13);
-                doc.setTextColor(55, 65, 81);
+                doc.setTextColor(EXPORT_COLORS.ink);
                 doc.text(table.title, 40, currentY);
                 currentY += 12;
                 
@@ -1295,18 +1302,18 @@ export default function AparForm() {
                         fontSize: 9, 
                         cellPadding: 5, 
                         overflow: 'linebreak',
-                        textColor: [55, 65, 81],
-                        lineColor: [229, 231, 235],
+                        textColor: EXPORT_COLORS.ink,
+                        lineColor: EXPORT_COLORS.line,
                         lineWidth: 0.5
                     },
                     headStyles: { 
-                        fillColor: isSummary ? [243, 244, 246] : [79, 70, 229],
-                        textColor: isSummary ? [17, 24, 39] : [255, 255, 255],
+                        fillColor: isSummary ? EXPORT_COLORS.tint : EXPORT_COLORS.ink,
+                        textColor: isSummary ? EXPORT_COLORS.ink : EXPORT_COLORS.white,
                         fontStyle: 'bold',
                         halign: isSummary ? 'left' : 'center'
                     },
                     alternateRowStyles: {
-                        fillColor: [249, 250, 251]
+                        fillColor: EXPORT_COLORS.stripe
                     },
                     margin: { top: 85, right: 40, bottom: 40, left: 40 }
                 });
@@ -1391,6 +1398,12 @@ export default function AparForm() {
             });
 
             const document = new Document({ 
+                styles: {
+                    default: {
+                        title: { run: { color: wordColor('accent') } },
+                        heading1: { run: { color: wordColor('ink') } }
+                    }
+                },
                 sections: [{ 
                     properties: {
                         page: {
