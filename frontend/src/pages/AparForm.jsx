@@ -5,7 +5,6 @@ import { saveAs } from 'file-saver';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import ProfileDropdown from '../components/ProfileDropdown.jsx';
 import { toast } from 'sonner';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -23,7 +22,6 @@ import PartV from './Apar/PartV.jsx';
 import PartVIRemarks from './Apar/PartVIRemarks.jsx';
 import AparTimeline from '../components/AparTimeline.jsx';
 import { mergeNewEntry } from '../hooks/useAparRealTimeSync';
-import NotificationBell from '../components/NotificationBell.jsx';
 import { DepartmentService } from '../services/department.services.js';
 import { facultyProfileService } from '../services/faculty_profile.service.js';
 import { useSocket } from '../context/SocketContext.jsx'; 
@@ -2291,8 +2289,8 @@ export default function AparForm() {
     );
 
     return (
-        <div className="min-h-screen px-4 py-5 sm:px-6 lg:px-8 print:bg-white print:p-0">
-            <div className="relative z-60 mx-auto mb-6 flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
+        <div className="print:bg-white">
+            <div className="mx-auto mb-6 flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
                 <button
                     type="button"
                     onClick={() => {
@@ -2310,12 +2308,10 @@ export default function AparForm() {
                     <button type="button" onClick={handlePrint} className="at-btn">Print</button>
                     <button type="button" onClick={handleExportWord} className="at-btn">Word</button>
                     <button type="button" onClick={handleExportExcel} className="at-btn">Excel</button>
-                    <NotificationBell />
-                    <ProfileDropdown />
                 </div>
             </div>
 
-            <div className="at-sheet relative z-10 mx-auto max-w-7xl p-5 sm:p-10 print:border-none print:bg-white print:p-0">
+            <div className="at-sheet relative mx-auto max-w-7xl p-5 sm:p-10 print:border-none print:bg-white print:p-0">
                 {viewMode === 'list' && (activeRole === 'Reporting Officer' || activeRole === 'Reviewing Officer') ? (
                     <>
                         <div>
@@ -2393,7 +2389,7 @@ export default function AparForm() {
                             </div>
                         </div>
 
-                        <nav aria-label="Form sections" className="sticky top-0 z-50 -mx-5 mb-8 border-y border-ink/20 bg-sheet px-5 sm:-mx-10 sm:px-10 print:hidden">
+                        <nav aria-label="Form sections" className="sticky top-[4.75rem] z-10 -mx-5 mb-8 border-y border-ink/20 bg-sheet px-5 sm:-mx-10 sm:px-10 print:hidden">
                             <p className="py-3 font-medium sm:hidden">
                                 Step {currentStep} of {totalSteps}: {getStepTitle(currentStep)}
                             </p>

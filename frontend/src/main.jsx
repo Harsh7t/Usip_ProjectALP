@@ -26,6 +26,7 @@ import AparProfile from './pages/Apar/Profile.jsx';
 import DeanDashboard from './pages/Apar/DeanDashboard.jsx';
 import UserManagement from './pages/UserManagement.jsx';
 import IqacApprovals from './pages/Apar/IqacApprovals.jsx';
+import AparLayout from './components/AparLayout.jsx';
 
 const router = createBrowserRouter([
   {
@@ -33,56 +34,23 @@ const router = createBrowserRouter([
     element: <LandingPage />,
   },
   {
-    path: '/apar-form',
-    element: (
-      <ProtectedAparRoute>
-        <AparForm />
-      </ProtectedAparRoute>
-    ),
-  },
-  {
     path: '/apar/login',
     element: <AparLogin />,
   },
   {
-    path: '/apar/reporting',
     element: (
       <ProtectedAparRoute>
-        <ReportingDashboard />
+        <AparLayout />
       </ProtectedAparRoute>
     ),
-  },
-  {
-    path: '/apar/dean',
-    element: (
-      <ProtectedAparRoute>
-        <DeanDashboard />
-      </ProtectedAparRoute>
-    ),
-  },
-  {
-    path: '/apar/dashboard',
-    element: (
-      <ProtectedAparRoute>
-        <OfficerDashboard />
-      </ProtectedAparRoute>
-    ),
-  },
-  {
-    path: '/apar/profile',
-    element: (
-      <ProtectedAparRoute>
-        <AparProfile />
-      </ProtectedAparRoute>
-    ),
-  },
-  {
-    path: '/apar/iqac-approvals',
-    element: (
-      <ProtectedAparRoute>
-        <IqacApprovals />
-      </ProtectedAparRoute>
-    ),
+    children: [
+      { path: '/apar-form', element: <AparForm /> },
+      { path: '/apar/reporting', element: <ReportingDashboard /> },
+      { path: '/apar/dean', element: <DeanDashboard /> },
+      { path: '/apar/dashboard', element: <OfficerDashboard /> },
+      { path: '/apar/profile', element: <AparProfile /> },
+      { path: '/apar/iqac-approvals', element: <IqacApprovals /> },
+    ],
   },
   {
     path: '/login',

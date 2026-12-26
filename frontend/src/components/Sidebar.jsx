@@ -16,7 +16,7 @@ const ROW = 'flex min-h-11 w-full items-center gap-3 rounded-[0.5rem] py-2 text-
 const ROW_IDLE = 'text-sheet/80 hover:bg-sheet/12 hover:text-sheet';
 const ROW_ACTIVE = 'bg-oxblood font-medium text-sheet';
 
-const NavLink = ({ to, icon: Icon, label, isActive, isCollapsed, addPath, onNavigate }) => (
+export const NavLink = ({ to, icon: Icon, label, isActive, isCollapsed, addPath, onNavigate }) => (
   <div className="group relative">
     <Link
       to={to}
@@ -43,6 +43,62 @@ const NavLink = ({ to, icon: Icon, label, isActive, isCollapsed, addPath, onNavi
     )}
   </div>
 );
+
+// The dark sidebar both portals share: seal and title on top, page links inside.
+export function SidebarFrame({ title, subtitle, homeTo, isCollapsed, setIsCollapsed, mobileMenuOpen, setMobileMenuOpen, children }) {
+  return (
+    <>
+      {/* Mobile overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      <div
+        className={`iqac-sidebar flex flex-col max-lg:transition-transform max-lg:duration-200 fixed lg:sticky top-0 h-screen z-50 lg:z-20 ${isCollapsed ? 'w-20' : 'w-72'
+          } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+      >
+      <div
+        className={`flex h-16 sm:h-20 shrink-0 items-center bg-oxblood ${isCollapsed ? 'justify-center px-1' : 'justify-between px-4'
+          }`}
+      >
+        <Link
+          to={homeTo}
+          onClick={() => setMobileMenuOpen(false)}
+          className={`items-center ${isCollapsed ? 'hidden' : 'flex min-w-0'
+            }`}
+        >
+          <img src="/dtu_seal.png" alt="" className="mr-3 h-11 w-11 shrink-0 rounded-[999px] bg-[#fff]" />
+          <div className="min-w-0">
+            <span className="at-title block truncate text-2xl leading-tight">{title}</span>
+            <span className="block truncate text-label text-sheet/85">{subtitle}</span>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            aria-label={isCollapsed ? 'Expand menu' : 'Collapse menu'}
+            className="hidden cursor-pointer p-1.5 hover:bg-sheet/15 lg:block"
+          >
+            {isCollapsed ? <FiChevronRight /> : <FiChevronLeft />}
+          </button>
+          <button
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu"
+            className="lg:hidden cursor-pointer p-2 hover:bg-sheet/15"
+          >
+            <FiX className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+        {children}
+      </div>
+    </>
+  );
+}
 
 const GROUPS = [
   {
@@ -209,53 +265,15 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
   );
 
   return (
-    <>
-      {/* Mobile overlay */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
-
-      <div
-        className={`iqac-sidebar flex flex-col max-lg:transition-transform max-lg:duration-200 fixed lg:sticky top-0 h-screen z-50 lg:z-20 ${isCollapsed ? 'w-20' : 'w-72'
-          } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
-      >
-      <div
-        className={`flex h-16 sm:h-20 shrink-0 items-center bg-oxblood ${isCollapsed ? 'justify-center px-1' : 'justify-between px-4'
-          }`}
-      >
-        <Link
-          to="/app"
-          onClick={() => setMobileMenuOpen(false)}
-          className={`items-center ${isCollapsed ? 'hidden' : 'flex min-w-0'
-            }`}
-        >
-          <img src="/dtu_seal.png" alt="" className="mr-3 h-11 w-11 shrink-0 rounded-[999px] bg-[#fff]" />
-          <div className="min-w-0">
-            <span className="at-title block truncate text-2xl leading-tight">IQAC Portal</span>
-            <span className="block truncate text-label text-sheet/85">{departmentLabel}</span>
-          </div>
-        </Link>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            aria-label={isCollapsed ? 'Expand menu' : 'Collapse menu'}
-            className="hidden cursor-pointer p-1.5 hover:bg-sheet/15 lg:block"
-          >
-            {isCollapsed ? <FiChevronRight /> : <FiChevronLeft />}
-          </button>
-          <button
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close menu"
-            className="lg:hidden cursor-pointer p-2 hover:bg-sheet/15"
-          >
-            <FiX className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
+    <SidebarFrame
+      title="IQAC Portal"
+      subtitle={departmentLabel}
+      homeTo="/app"
+      isCollapsed={isCollapsed}
+      setIsCollapsed={setIsCollapsed}
+      mobileMenuOpen={mobileMenuOpen}
+      setMobileMenuOpen={setMobileMenuOpen}
+    >
       <nav aria-label="IQAC" className="flex-grow space-y-0.5 overflow-y-auto px-3 py-4">
         {!isCollapsed && (
           <div className="pb-3">
@@ -335,7 +353,6 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
           );
         })}
       </nav>
-    </div>
-    </>
+    </SidebarFrame>
   );
 }

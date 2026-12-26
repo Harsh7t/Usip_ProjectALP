@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
-import { signOutToHome } from '../../utils/signOut.js';
 import { useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { aparFormReportingService } from '../../services/apar_form_reporting.service.js'
@@ -12,7 +11,6 @@ export default function ReportingDashboard() {
   /* ... inside component ... */
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
-  const [logoutLoading, setLogoutLoading] = useState(false)
   const [viewMode, setViewMode] = useState('pending') // 'pending' or 'archive'
 
   // Filter States
@@ -110,16 +108,6 @@ export default function ReportingDashboard() {
   const handleReview = (faculty, action = 'view') => {
     navigate('/apar-form', { state: { selectedFaculty: faculty, action } })
   }
-
-  const handleLogout = async () => {
-    try {
-      setLogoutLoading(true)
-      await signOutToHome()
-    } finally {
-      setLogoutLoading(false)
-    }
-  }
-
   // Filtered Rows
   const filteredRows = rows.filter(row => {
     const matchesSearch =
@@ -137,17 +125,11 @@ export default function ReportingDashboard() {
 
   /* ... render ... */
   return (
-    <div className="min-h-screen px-5 py-6 md:px-10">
+    <div>
       <div className="mx-auto max-w-7xl">
         <PageHeader
           title={`${userRole} Dashboard`}
           subtitle="Assess the appraisals sent to you, and look back at the ones you have finished."
-          backTo="/"
-          actions={
-            <button type="button" onClick={handleLogout} disabled={logoutLoading} className="at-btn">
-              {logoutLoading ? 'Signing out…' : 'Sign Out'}
-            </button>
-          }
         />
 
         <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-ink/20">

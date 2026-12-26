@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { signOutToHome } from '../../utils/signOut.js';
 import { useSelector } from 'react-redux';
 import { aparFormReportingService } from '../../services/apar_form_reporting.service.js';
 import { DepartmentService } from '../../services/department.services.js';
@@ -23,7 +22,6 @@ export default function DeanDashboard() {
   const [currentAY, setCurrentAY] = useState(getCurrentAcademicYear());
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
-  const [logoutLoading, setLogoutLoading] = useState(false);
   const [error, setError] = useState('');
   const [departments, setDepartments] = useState([]);
   const [selectedDepartment, setSelectedDepartment] = useState('all');
@@ -83,16 +81,6 @@ export default function DeanDashboard() {
       row.status
     ].filter(Boolean).some((value) => String(value).toLowerCase().includes(query)));
   }, [rows, searchTerm]);
-
-  const handleLogout = async () => {
-    try {
-      setLogoutLoading(true);
-      await signOutToHome();
-    } finally {
-      setLogoutLoading(false);
-    }
-  };
-
   const loadFacultyHistory = useCallback(async (facultyId, ay) => {
     setHistoryLoading(true);
     try {
@@ -113,17 +101,11 @@ export default function DeanDashboard() {
   }, [loadFacultyHistory]);
 
   return (
-    <div className="min-h-screen px-5 py-6 md:px-10">
+    <div>
       <div className="mx-auto max-w-7xl">
         <PageHeader
           title="Dean APAR Dashboard"
           subtitle="See who has submitted their appraisal, by department and year."
-          backTo="/"
-          actions={
-            <button type="button" onClick={handleLogout} disabled={logoutLoading} className="at-btn">
-              {logoutLoading ? 'Signing out…' : 'Sign Out'}
-            </button>
-          }
         />
 
         <dl className="mb-8 grid grid-cols-3 border-y border-ink/20">

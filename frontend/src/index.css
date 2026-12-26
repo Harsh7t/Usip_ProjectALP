@@ -20,7 +20,7 @@
     animation: fadeIn 0.25s ease-out forwards;
 }
 
-/* IQAC portal frame */
+/* Portal frame, shared by the IQAC and APAR portals */
 .iqac-sidebar {
     @apply bg-ink text-sheet;
 }

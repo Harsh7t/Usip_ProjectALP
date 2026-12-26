@@ -121,13 +121,11 @@ export default function IqacApprovals() {
   };
 
   return (
-    <div className="min-h-screen px-5 py-6 md:px-10">
+    <div>
       <div className="mx-auto max-w-5xl">
         <PageHeader
           title="IQAC Faculty Approvals"
           subtitle="Check the IQAC records linked to your work before they are saved."
-          backTo="/apar/dashboard"
-          backLabel="Dashboard"
         />
 
         <p className="mb-8 max-w-[70ch]">

@@ -584,7 +584,7 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-[60vh] items-center justify-center">
         {/* Decorative Background Blur */}
         <div className="bg-white/80 backdrop-blur-md px-6 py-4 rounded-2xl shadow-xl border border-white flex items-center gap-3">
           <div className="w-5 h-5 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></div>
@@ -595,14 +595,12 @@ export default function Profile() {
   }
 
   return (
-    <div className="min-h-screen px-5 py-6 md:px-10">
+    <div>
       
-      <div className="mx-auto max-w-5xl relative z-10">
+      <div className="mx-auto max-w-5xl">
         <PageHeader
           title="My Profile"
           subtitle="Update your personal and professional information"
-          backTo="/apar/dashboard"
-          backLabel="Dashboard"
           actions={
             <div className="flex items-center gap-3">
               {saveStatus === 'saving' && (

@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { signOutToHome } from '../../utils/signOut.js';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { AparFormGradedService } from '../../services/apar_form_graded.services.js';
@@ -22,7 +21,6 @@ export default function OfficerDashboard() {
     const [showStatusModal, setShowStatusModal] = useState(false);
     const [history, setHistory] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [logoutLoading, setLogoutLoading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -120,16 +118,6 @@ export default function OfficerDashboard() {
         socket.on('notification', onNotification);
         return () => socket.off('notification', onNotification);
     }, [socket, user, fetchHistory]);
-
-    const handleLogout = async () => {
-        try {
-            setLogoutLoading(true);
-            await signOutToHome();
-        } finally {
-            setLogoutLoading(false);
-        }
-    };
-
     const handleStartOrEdit = (ay) => {
         navigate('/apar-form', { state: { ay } });
     };
@@ -216,7 +204,7 @@ export default function OfficerDashboard() {
 
     if (loading) {
         return (
-            <div className="flex min-h-screen items-center justify-center">
+            <div className="flex min-h-[60vh] items-center justify-center">
                 <p role="status" className="text-ink/75">Loading dashboard…</p>
             </div>
         );
@@ -230,25 +218,11 @@ export default function OfficerDashboard() {
                 currentYearForm.query_comment;
 
     return (
-        <div className="min-h-screen px-5 py-6 md:px-10">
+        <div>
             <div className="mx-auto max-w-5xl">
                 <PageHeader
                     title="Officer Dashboard"
                     subtitle="Fill in, submit and follow your annual performance appraisal."
-                    backTo="/"
-                    actions={
-                        <>
-                            <button type="button" onClick={() => navigate('/apar/iqac-approvals')} className="at-btn">
-                                IQAC Approvals
-                            </button>
-                            <button type="button" onClick={() => navigate('/apar/profile')} className="at-btn">
-                                Profile
-                            </button>
-                            <button type="button" onClick={handleLogout} disabled={logoutLoading} className="at-btn">
-                                {logoutLoading ? 'Signing out…' : 'Sign Out'}
-                            </button>
-                        </>
-                    }
                 />
 
                 {notice && (
