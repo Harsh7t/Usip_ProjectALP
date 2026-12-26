@@ -239,7 +239,7 @@ export default function Header({ setMobileMenuOpen }) {
           </button>
         )}
         {isOpen && (
-          <div className="absolute z-20 mt-2 w-full border border-ink bg-sheet">
+          <div className="absolute z-20 mt-2 w-full border border-ink bg-sheet text-ink">
             {filteredRoutes.length === 0 ? (
               <p className="px-4 py-5 text-sm text-ink/75">No forms found for “{query.trim()}”.</p>
             ) : (
@@ -271,7 +271,7 @@ export default function Header({ setMobileMenuOpen }) {
 
       <div className="ml-auto flex items-center gap-2 sm:gap-5">
         {scopeIsActive && (
-          <Link to="/app" className="at-link hidden text-sm xl:inline" title="Change filters on Dashboard">{scopeLabel}</Link>
+          <Link to="/app" className="at-link hidden text-sm text-sheet decoration-sheet/60 hover:text-sheet hover:decoration-sheet xl:inline" title="Change filters on Dashboard">{scopeLabel}</Link>
         )}
         <NotificationBell />
 
@@ -280,24 +280,27 @@ export default function Header({ setMobileMenuOpen }) {
             type="button"
             onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
             aria-expanded={profileDropdownOpen}
-            className="flex min-h-11 cursor-pointer items-center gap-2 text-left text-sm"
+            className="flex min-h-11 cursor-pointer items-center gap-2.5 text-left text-sm"
           >
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[999px] bg-sheet font-medium text-oxblood">
+              {displayName.charAt(0).toUpperCase()}
+            </span>
             <span className="hidden sm:block">
               <span className="block max-w-[180px] truncate font-medium">{displayName}</span>
-              <span className="block text-label text-ink/75">{roleLabel}</span>
+              <span className="block text-label text-sheet/85">{roleLabel}</span>
             </span>
-            <span className="font-medium sm:hidden">Account</span>
+            <span className="sr-only sm:hidden">Account</span>
             <FiChevronDown className={`h-4 w-4 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {profileDropdownOpen && (
-            <div className="absolute right-0 z-50 mt-2 w-64 border border-ink bg-sheet text-sm">
+            <div className="iqac-menu absolute right-0 z-50 mt-3 sm:mt-6 w-64 text-sm">
               <div className="border-b border-ink/20 p-4">
                 <p className="truncate font-medium">{displayName}</p>
                 <p className="text-ink/75">{roleLabel}</p>
                 {scopeIsActive && <Link to="/app" className="at-link mt-2 inline-block">{scopeLabel}</Link>}
               </div>
-              <button type="button" onClick={handleLogout} className="w-full cursor-pointer px-4 py-3 text-left font-medium hover:bg-ink/6">
+              <button type="button" onClick={handleLogout} className="w-full cursor-pointer px-4 py-3.5 text-left font-medium transition-colors duration-100 hover:bg-oxblood hover:text-sheet">
                 Sign out
               </button>
             </div>

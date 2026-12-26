@@ -241,19 +241,19 @@ const NotificationBell = () => {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={handleToggle}
-                className="relative cursor-pointer border border-ink/25 p-2.5 transition-colors duration-200 hover:border-ink"
+                className="relative cursor-pointer border border-current/30 p-2.5 transition-colors duration-200 hover:border-current"
                 aria-label="Notifications"
             >
-                <FiBell className="w-5 h-5 text-gray-700" />
+                <FiBell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-[10px] font-bold leading-none text-white transform translate-x-1/3 -translate-y-1/4 bg-oxblood">
+                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-[10px] font-bold leading-none text-white transform translate-x-1/3 -translate-y-1/4 bg-oxblood [.iqac-header_&]:bg-sheet [.iqac-header_&]:text-oxblood">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}
             </button>
 
             {isOpen && (
-                <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96 z-50 overflow-hidden border border-ink bg-sheet">
+                <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96 z-50 overflow-hidden border border-ink bg-sheet text-ink">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/60 px-5 py-4">
                         <h3 className="text-lg font-semibold text-ink">
                             Notifications

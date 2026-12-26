@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { FiGrid, FiChevronLeft, FiChevronRight, FiFileText, FiSearch, FiX, FiPlus, FiEye, FiUserPlus } from 'react-icons/fi';
+import {
+  FiBook, FiBriefcase, FiChevronDown, FiChevronLeft, FiChevronRight, FiFileText, FiFolder,
+  FiGrid, FiHome, FiPieChart, FiPlus, FiSearch, FiShare2, FiUserPlus, FiUsers, FiX
+} from 'react-icons/fi';
 import { resources } from '../config/tableConfig';
 import { canAccessTable } from '../config/rolePermissions.js';
 import { ROLES } from '../config/rolePermissions.js';
@@ -9,121 +12,98 @@ import { selectRole } from '../store/slices/authSlice.js';
 import { useIqacFilter } from '../context/IqacFilterContext.jsx';
 import { DepartmentService } from '../services/department.services.js';
 
-const NavLink = ({ to, icon, label, isCollapsed, matchPaths = [], addPath, setMobileMenuOpen }) => {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [isHovered, setIsHovered] = useState(false);
+const ROW = 'flex min-h-11 w-full items-center gap-3 rounded-[0.5rem] py-2 text-sm transition-colors duration-100';
+const ROW_IDLE = 'text-sheet/80 hover:bg-sheet/12 hover:text-sheet';
+const ROW_ACTIVE = 'bg-oxblood font-medium text-sheet';
 
-  const normalizePath = (path) => {
-    if (!path) {
-      return null;
-    }
-    if (path !== '/' && path.endsWith('/')) {
-      return path.slice(0, -1);
-    }
-    return path;
-  };
-
-  const currentPath = normalizePath(location.pathname);
-  const candidatePaths = [normalizePath(to), ...matchPaths.map(normalizePath)].filter(Boolean);
-
-  const matchesPath = (path, target) => {
-    if (!path || !target) {
-      return false;
-    }
-
-    if (path === '/app') {
-      return target === '/app';
-    }
-    if (path === '/') {
-      return target === '/';
-    }
-    return target === path || target.startsWith(`${path}/`);
-  };
-
-  const isActive = candidatePaths.some((path) => matchesPath(path, currentPath));
-
-  const handleAddClick = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    navigate(addPath);
-    if (setMobileMenuOpen) setMobileMenuOpen(false);
-  };
-
-  const handleLinkClick = () => {
-    if (setMobileMenuOpen) setMobileMenuOpen(false);
-  };
-
-  return (
-    <div
-      className="relative group"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+const NavLink = ({ to, icon: Icon, label, isActive, isCollapsed, addPath, onNavigate }) => (
+  <div className="group relative">
+    <Link
+      to={to}
+      onClick={onNavigate}
+      aria-current={isActive ? 'page' : undefined}
+      aria-label={isCollapsed ? label : undefined}
+      title={isCollapsed ? label : undefined}
+      className={`${ROW} ${isActive ? ROW_ACTIVE : ROW_IDLE} ${isCollapsed ? 'justify-center' : `pl-3 ${addPath ? 'pr-11' : 'pr-3'}`}`}
     >
+      {React.createElement(Icon, { className: 'h-4.5 w-4.5 shrink-0' })}
+      {!isCollapsed && <span className="leading-snug">{label}</span>}
+    </Link>
+
+    {addPath && (
       <Link
-        to={to}
-        onClick={handleLinkClick}
-        aria-current={isActive ? 'page' : undefined}
-        aria-label={isCollapsed ? label : undefined}
-        title={isCollapsed ? label : undefined}
-        className={`flex min-h-11 items-center gap-3 border-l-3 py-2 text-sm transition-colors duration-200 hover:bg-ink/6 ${isActive ? 'border-oxblood bg-ink/8 font-medium text-ink' : 'border-transparent text-ink/80 hover:text-ink'} ${isCollapsed ? 'justify-center pr-1' : 'pl-4 pr-11'}`}
+        to={addPath}
+        onClick={onNavigate}
+        aria-label={`Add to ${label}`}
+        title="Add new"
+        className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-sheet/80 hover:text-sheet focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
       >
-        {React.cloneElement(icon, { className: 'h-4.5 w-4.5 shrink-0' })}
-        {!isCollapsed && <span className="leading-snug">{label}</span>}
+        <FiPlus className="h-4 w-4" />
       </Link>
+    )}
+  </div>
+);
 
-      {addPath && !isCollapsed && (
-        <button
-          type="button"
-          onClick={handleAddClick}
-          aria-label={`Add to ${label}`}
-          title="Add new"
-          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center text-ink/70 transition-opacity duration-150 hover:text-oxblood focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
-        >
-          <FiPlus className="h-4 w-4" />
-        </button>
-      )}
+const GROUPS = [
+  {
+    label: 'Research',
+    icon: FiFileText,
+    ids: [
+      'books_chapters_published', 'collaborative_research_exchanges', 'conference_research_papers',
+      'journal_research_papers', 'patents', 'phd_defences', 'research_funding_grants', 'research_innovation_awards'
+    ]
+  },
+  {
+    label: 'Teaching',
+    icon: FiBook,
+    ids: [
+      'courses', 'developed_e_contents', 'programmes', 'programmes_with_field_research',
+      'student_centric_methods', 'teachers_using_ict'
+    ]
+  },
+  {
+    label: 'Students',
+    icon: FiUsers,
+    ids: [
+      'capability_enhancement_schemes', 'mentor_stress_support_sessions', 'student_financial_support_events',
+      'student_performance_activities', 'students', 'students_competitive_exams', 'students_higher_education_placements'
+    ]
+  },
+  {
+    label: 'Faculty & Staff',
+    icon: FiBriefcase,
+    ids: [
+      'faculty', 'faculty_development_programs', 'faculty_visits', 'financial_support_events',
+      'professional_affiliations', 'professional_staff_trainings', 'staff_trainings'
+    ]
+  },
+  {
+    label: 'Collaboration & Revenue',
+    icon: FiShare2,
+    ids: [
+      'collaborative_activities', 'extension_outreach_activities', 'functional_mous',
+      'revenue_from_consultancies', 'revenue_from_corporate_trainings'
+    ]
+  },
+  {
+    label: 'Department',
+    icon: FiHome,
+    ids: ['departments', 'dept_library_books', 'dept_professional_schemes', 'it_infrastructure_stock_items']
+  }
+];
 
-      {/* Collapsed mode - tooltip with label and add option */}
-      {isCollapsed && isHovered && (
-        <div className="absolute left-full top-0 ml-2 z-[100] flex flex-col bg-white rounded-lg shadow-xl border border-gray-200 py-2 px-1 min-w-max">
-          <span className="text-sm font-semibold text-gray-800 px-3 pb-2 border-b border-gray-100 mb-1">{label}</span>
-          <Link
-            to={to}
-            onClick={handleLinkClick}
-            className="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors"
-          >
-            <FiEye className="w-4 h-4" />
-            <span>View All</span>
-          </Link>
-          {addPath && (
-            <Link
-              to={addPath}
-              onClick={handleLinkClick}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-600 hover:text-green-600 hover:bg-green-50 rounded-md transition-colors"
-            >
-              <FiPlus className="w-4 h-4" />
-              <span>Add New</span>
-            </Link>
-          )}
-        </div>
-      )}
-    </div>
-  );
-};
+// A table added to tableConfig but not to GROUPS still shows up, under "Other".
+const groupOf = (id) => GROUPS.find((group) => group.ids.includes(id))?.label ?? 'Other';
 
 const tables = resources
-  .map((resource) => {
-    const extraMatches = [resource.addPath, resource.editPath].filter(Boolean);
-    return {
-      id: resource.id,
-      to: resource.tablePath,
-      addPath: resource.addPath,
-      label: resource.title,
-      icon: <resource.icon />,
-      matchPaths: extraMatches
-    };
-  })
+  .map((resource) => ({
+    id: resource.id,
+    to: resource.tablePath,
+    addPath: resource.addPath,
+    label: resource.title,
+    icon: resource.icon,
+    group: groupOf(resource.id)
+  }))
   .sort((a, b) => a.label.localeCompare(b.label));
 
 export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
@@ -132,6 +112,15 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [departments, setDepartments] = useState([]);
+  const { pathname } = useLocation();
+  const currentPath = pathname.replace(/\/$/, '');
+  const activeTableId = currentPath.match(/^\/app\/(?:tables|add)\/([^/]+)/)?.[1];
+  const activeGroup = activeTableId ? groupOf(activeTableId) : null;
+  const [openGroup, setOpenGroup] = useState(activeGroup);
+
+  useEffect(() => {
+    if (activeGroup) setOpenGroup(activeGroup);
+  }, [activeGroup]);
 
   const departmentLabel = useMemo(() => {
     if (departmentId === 'All') {
@@ -185,7 +174,39 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
     return accessibleTables.filter((table) => table.label.toLowerCase().includes(normalizedQuery));
   }, [accessibleTables, searchTerm]);
 
-  const showNoResults = searchTerm.trim() && filteredTables.length === 0;
+  const isSearching = Boolean(searchTerm.trim());
+  const showNoResults = isSearching && filteredTables.length === 0;
+
+  const visibleGroups = [...GROUPS, { label: 'Other', icon: FiFolder }]
+    .map((group) => ({ ...group, tables: accessibleTables.filter((table) => table.group === group.label) }))
+    .filter((group) => group.tables.length > 0);
+
+  const closeMobileMenu = () => setMobileMenuOpen(false);
+
+  const handleGroupClick = (label) => {
+    if (isCollapsed) {
+      setIsCollapsed(false);
+      setOpenGroup(label);
+    } else {
+      setOpenGroup(openGroup === label ? null : label);
+    }
+  };
+
+  const renderPage = (to, icon, label) => (
+    <NavLink to={to} icon={icon} label={label} isActive={currentPath === to} isCollapsed={isCollapsed} onNavigate={closeMobileMenu} />
+  );
+
+  const renderTable = (table) => (
+    <NavLink
+      key={table.id}
+      to={table.to}
+      addPath={table.addPath}
+      icon={table.icon}
+      label={table.label}
+      isActive={table.id === activeTableId}
+      onNavigate={closeMobileMenu}
+    />
+  );
 
   return (
     <>
@@ -198,11 +219,11 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
       )}
 
       <div
-        className={`iqac-sidebar flex flex-col transition-all duration-300 ease-in-out fixed lg:sticky top-0 h-screen z-50 lg:z-20 ${isCollapsed ? 'w-20' : 'w-72'
+        className={`iqac-sidebar flex flex-col max-lg:transition-transform max-lg:duration-200 fixed lg:sticky top-0 h-screen z-50 lg:z-20 ${isCollapsed ? 'w-20' : 'w-72'
           } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
       <div
-        className={`flex h-16 sm:h-20 shrink-0 items-center border-b border-ink/20 ${isCollapsed ? 'justify-center px-1' : 'justify-between px-4'
+        className={`flex h-16 sm:h-20 shrink-0 items-center bg-oxblood ${isCollapsed ? 'justify-center px-1' : 'justify-between px-4'
           }`}
       >
         <Link
@@ -211,10 +232,10 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
           className={`items-center ${isCollapsed ? 'hidden' : 'flex min-w-0'
             }`}
         >
-          <img src="/dtu_seal.png" alt="" className="mr-3 h-11 w-11 shrink-0" />
+          <img src="/dtu_seal.png" alt="" className="mr-3 h-11 w-11 shrink-0 rounded-[999px] bg-[#fff]" />
           <div className="min-w-0">
             <span className="at-title block truncate text-2xl leading-tight">IQAC Portal</span>
-            <span className="block truncate text-label text-ink/75">{departmentLabel}</span>
+            <span className="block truncate text-label text-sheet/85">{departmentLabel}</span>
           </div>
         </Link>
 
@@ -222,22 +243,22 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
             aria-label={isCollapsed ? 'Expand menu' : 'Collapse menu'}
-            className="hidden cursor-pointer p-1.5 hover:bg-ink/8 lg:block"
+            className="hidden cursor-pointer p-1.5 hover:bg-sheet/15 lg:block"
           >
             {isCollapsed ? <FiChevronRight /> : <FiChevronLeft />}
           </button>
           <button
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close menu"
-            className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className="lg:hidden cursor-pointer p-2 hover:bg-sheet/15"
           >
-            <FiX className="w-5 h-5 text-gray-600" />
+            <FiX className="w-5 h-5" />
           </button>
         </div>
       </div>
-      <nav className="flex-grow mt-4 overflow-y-auto">
+      <nav aria-label="IQAC" className="flex-grow space-y-0.5 overflow-y-auto px-3 py-4">
         {!isCollapsed && (
-          <div className="px-4 pb-3">
+          <div className="pb-3">
             <div className="relative">
               <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -261,40 +282,58 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }) {
           </div>
         )}
 
-        <NavLink to="/app" icon={<FiGrid />} label="Dashboard" isCollapsed={isCollapsed} setMobileMenuOpen={setMobileMenuOpen} />
-        <NavLink to="/app/reports" icon={<FiFileText />} label="Reports" isCollapsed={isCollapsed} setMobileMenuOpen={setMobileMenuOpen} />
-        {role === ROLES.IQAC_HEAD && (
-          <NavLink to="/app/user-management" icon={<FiUserPlus />} label="User Management" isCollapsed={isCollapsed} setMobileMenuOpen={setMobileMenuOpen} />
-        )}
+        {renderPage('/app', FiGrid, 'Dashboard')}
+        {renderPage('/app/reports', FiPieChart, 'Reports')}
+        {role === ROLES.IQAC_HEAD && renderPage('/app/user-management', FiUserPlus, 'User Management')}
+
+        <hr className="mx-3 my-3 border-sheet/20" />
 
         {!isCollapsed && (
           <div>
             {accessibleTables.length === 0 && !searchTerm.trim() && (
-              <div className="px-4 py-6 text-sm text-gray-500">
+              <div className="px-3 py-6 text-sm text-sheet/80">
                 No tables are available for your role.
               </div>
             )}
 
             {showNoResults && (
-              <div className="px-4 py-6 text-sm text-gray-500">
+              <div className="px-3 py-6 text-sm text-sheet/80">
                 No tables match "{searchTerm.trim()}".
               </div>
             )}
           </div>
         )}
 
-        {filteredTables.map((table) => (
-          <NavLink
-            key={table.to}
-            to={table.to}
-            addPath={table.addPath}
-            icon={table.icon}
-            label={table.label}
-            isCollapsed={isCollapsed}
-            matchPaths={table.matchPaths}
-            setMobileMenuOpen={setMobileMenuOpen}
-          />
-        ))}
+        {isSearching && !isCollapsed ? filteredTables.map(renderTable) : visibleGroups.map(({ label, icon, tables: groupTables }) => {
+          const isOpen = !isCollapsed && openGroup === label;
+          const hasCurrent = activeGroup === label;
+          return (
+            <div key={label}>
+              <button
+                type="button"
+                onClick={() => handleGroupClick(label)}
+                aria-expanded={isOpen}
+                aria-label={isCollapsed ? label : undefined}
+                title={isCollapsed ? label : undefined}
+                className={`${ROW} cursor-pointer text-left ${isCollapsed && hasCurrent ? ROW_ACTIVE : ROW_IDLE} ${isOpen || hasCurrent ? 'font-medium text-sheet' : ''} ${isCollapsed ? 'justify-center' : 'px-3'}`}
+              >
+                {React.createElement(icon, { className: 'h-4.5 w-4.5 shrink-0' })}
+                {!isCollapsed && (
+                  <>
+                    <span className="flex-1 leading-snug">{label}</span>
+                    <span className="text-label text-sheet/70">{groupTables.length}</span>
+                    <FiChevronDown className={`h-4 w-4 shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
+                  </>
+                )}
+              </button>
+              {isOpen && (
+                <div className="mb-2 ml-5 space-y-0.5 border-l border-sheet/20 pl-2">
+                  {groupTables.map(renderTable)}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
     </div>
     </>

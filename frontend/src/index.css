@@ -22,11 +22,29 @@
 
 /* IQAC portal frame */
 .iqac-sidebar {
-    @apply border-r border-ink/20 bg-sheet;
+    @apply bg-ink text-sheet;
 }
 
 .iqac-header {
-    @apply border-b border-ink/20 bg-bone;
+    @apply bg-oxblood text-sheet;
+    box-shadow: 0 12px 16px -8px rgb(31 26 21 / 0.35);
+}
+
+/* Menus that open from the top bar */
+.iqac-menu {
+    @apply overflow-hidden bg-sheet text-ink;
+    border-radius: 1rem;
+    box-shadow: 0 12px 32px rgb(31 26 21 / 0.28);
+}
+
+/* The dark ink focus ring would vanish on the red bar and the dark sidebar. */
+.atelier :is(.iqac-sidebar, .iqac-header) :focus-visible {
+    outline-color: var(--color-sheet);
+}
+
+.atelier .iqac-header :is(.iqac-menu, .bg-sheet) :focus-visible {
+    outline-color: var(--color-ink);
+    outline-offset: -2px;
 }
 
 /* Data tables */
