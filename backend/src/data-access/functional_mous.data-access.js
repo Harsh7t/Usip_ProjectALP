@@ -2,6 +2,7 @@ import { Collaboration } from "../models/collaboration.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents } from '../utils/people.util.js';
 
 /**
  * Functional MOUs Data Access Layer
@@ -13,6 +14,7 @@ const set = async (data, loggedInUser = null) => {
     let {
       department_id,
       organisation_name,
+      title,
       type_of_mou,
       level,
       start_date,
@@ -66,7 +68,7 @@ const set = async (data, loggedInUser = null) => {
       department_id,
       type: 'mou',
       organisation_name,
-      title: organisation_name,
+      title: title || organisation_name,
       type_of_mou,
       level,
       start_date,
@@ -126,6 +128,7 @@ const transformMou = (collab) => ({
   mou_id: collab.mou_id || collab.collaboration_id,
   department_id: collab.department_id,
   organisation_name: collab.organisation_name || collab.title,
+  title: collab.title,
   type_of_mou: collab.type_of_mou,
   level: collab.level,
   start_date: collab.start_date,
@@ -176,10 +179,8 @@ const update = async (mou_id, data, loggedInUser = null) => {
   try {
     const updateFields = {};
     if (data.department_id) updateFields.department_id = data.department_id;
-    if (data.organisation_name) {
-      updateFields.organisation_name = data.organisation_name;
-      updateFields.title = data.organisation_name;
-    }
+    if (data.organisation_name) updateFields.organisation_name = data.organisation_name;
+    if (data.title) updateFields.title = data.title;
     if (data.type_of_mou) updateFields.type_of_mou = data.type_of_mou;
     if (data.level) updateFields.level = data.level;
     if (data.start_date) updateFields.start_date = data.start_date;
@@ -209,41 +210,8 @@ const update = async (mou_id, data, loggedInUser = null) => {
       }
       updateFields.external_contributors = extContributors;
     }
-    if (data.faculty_associations) {
-      let fAssoc = data.faculty_associations;
-      if (typeof fAssoc === 'string') {
-        try { fAssoc = JSON.parse(fAssoc); } catch (e) { fAssoc = []; }
-      }
-      if (Array.isArray(fAssoc)) {
-        updateFields.faculty_associations = fAssoc.map(f => {
-          if (typeof f === 'string') return { faculty_id: f };
-          return {
-            faculty_id: f.faculty_id || f.id || f.emp_code,
-            author_type: f.author_type,
-            name: f.name,
-            emp_code: f.emp_code,
-            role: f.role
-          };
-        }).filter(f => f.faculty_id || f.name || f.emp_code);
-      }
-    }
-    if (data.student_associations) {
-      let sAssoc = data.student_associations;
-      if (typeof sAssoc === 'string') {
-        try { sAssoc = JSON.parse(sAssoc); } catch (e) { sAssoc = []; }
-      }
-      if (Array.isArray(sAssoc)) {
-        updateFields.student_associations = sAssoc.map(s => {
-          if (typeof s === 'string') return { student_id: s };
-          return {
-            student_id: s.student_id || s.roll_no,
-            name: s.name,
-            roll_no: s.roll_no,
-            role: s.role
-          };
-        }).filter(s => s.student_id || s.name || s.roll_no);
-      }
-    }
+    if (data.faculty_associations) updateFields.faculty_associations = normalizeFaculty(data.faculty_associations);
+    if (data.student_associations) updateFields.student_associations = normalizeStudents(data.student_associations);
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();

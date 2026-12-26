@@ -2,6 +2,7 @@ import { Training } from "../models/training.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents, parseList } from '../utils/people.util.js';
 
 /**
  * Professional Staff Training Data Access Layer
@@ -26,20 +27,14 @@ const set = async (data, loggedInUser = null) => {
       link,
       faculty_participants = [],
       student_participants = [],
-      external_participants = []
+      external_participants = [],
+      external_contributors = []
     } = data;
 
     // Parse JSON strings if necessary
-    if (typeof faculty_participants === 'string') {
-      try { faculty_participants = JSON.parse(faculty_participants); } catch (e) {
-        faculty_participants = [];
-      }
-    }
-    if (typeof student_participants === 'string') {
-      try { student_participants = JSON.parse(student_participants); } catch (e) {
-        student_participants = [];
-      }
-    }
+    faculty_participants = normalizeFaculty(faculty_participants);
+    student_participants = normalizeStudents(student_participants);
+    external_contributors = parseList(external_contributors);
     if (typeof external_participants === 'string') {
       try { external_participants = JSON.parse(external_participants); } catch (e) {
         external_participants = [];
@@ -69,6 +64,7 @@ const set = async (data, loggedInUser = null) => {
       faculty_participants,
       student_participants,
       external_participants,
+      external_contributors,
       metadata: {
         created_by: userId,
         change_log: [{
@@ -123,6 +119,7 @@ const transformProfessionalTraining = (training) => ({
   faculty_participants: training.faculty_participants || [],
   student_participants: training.student_participants || [],
   external_participants: training.external_participants || [],
+  external_contributors: training.external_contributors || [],
   metadata: training.metadata || {}
 });
 
@@ -180,24 +177,9 @@ const update = async (training_id, data, loggedInUser = null) => {
       }
       updateFields.external_participants = extParticipants;
     }
-    if (data.faculty_participants) {
-      let fParts = data.faculty_participants;
-      if (typeof fParts === 'string') {
-        try { fParts = JSON.parse(fParts); } catch (e) { fParts = []; }
-      }
-      if (Array.isArray(fParts)) {
-        updateFields.faculty_participants = fParts.map(f => ({ faculty_id: f.faculty_id || f }));
-      }
-    }
-    if (data.student_participants) {
-      let sParts = data.student_participants;
-      if (typeof sParts === 'string') {
-        try { sParts = JSON.parse(sParts); } catch (e) { sParts = []; }
-      }
-      if (Array.isArray(sParts)) {
-        updateFields.student_participants = sParts.map(s => ({ student_id: s.student_id || s }));
-      }
-    }
+    if (data.external_contributors) updateFields.external_contributors = parseList(data.external_contributors);
+    if (data.faculty_participants) updateFields.faculty_participants = normalizeFaculty(data.faculty_participants);
+    if (data.student_participants) updateFields.student_participants = normalizeStudents(data.student_participants);
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();

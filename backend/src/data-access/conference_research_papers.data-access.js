@@ -1,6 +1,7 @@
 import { Publication } from "../models/publication.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents, parseList } from '../utils/people.util.js';
 import mongoose from 'mongoose';
 
 /**
@@ -19,6 +20,7 @@ const set = async (data, loggedInUser = null) => {
       organizer,
       venue,
       publisher,
+      other_publisher,
       isbn,
       issn,
       volume,
@@ -32,45 +34,20 @@ const set = async (data, loggedInUser = null) => {
       academic_year,
       faculty_members = [],
       students = [],
-      external_authors = []
+      external_authors = [],
+      external_contributors = []
     } = data;
 
     // Parse JSON strings if necessary
-    if (typeof faculty_members === 'string') {
-      try { faculty_members = JSON.parse(faculty_members); } catch (e) {
-        faculty_members = [];
-      }
-    }
-    if (typeof students === 'string') {
-      try { students = JSON.parse(students); } catch (e) {
-        students = [];
-      }
-    }
     if (typeof external_authors === 'string') {
       try { external_authors = JSON.parse(external_authors); } catch (e) {
         external_authors = [];
       }
     }
 
-    // Normalize arrays
-    if (!Array.isArray(faculty_members)) faculty_members = [faculty_members];
-    if (!Array.isArray(students)) students = [students];
-
-    // Deduplicate faculty_members and students by their IDs
-    const seenFacultyIds = new Set();
-    faculty_members = faculty_members.filter(f => {
-      const id = f.faculty_id;
-      if (!id || seenFacultyIds.has(id)) return false;
-      seenFacultyIds.add(id);
-      return true;
-    });
-    const seenStudentIds = new Set();
-    students = students.filter(s => {
-      const id = s.student_id;
-      if (!id || seenStudentIds.has(id)) return false;
-      seenStudentIds.add(id);
-      return true;
-    });
+    faculty_members = normalizeFaculty(faculty_members);
+    students = normalizeStudents(students);
+    external_contributors = parseList(external_contributors);
 
     const paper_id = uuidv4();
 
@@ -109,6 +86,7 @@ const set = async (data, loggedInUser = null) => {
       organizer,
       venue,
       publisher,
+      other_publisher,
       isbn,
       issn,
       volume,
@@ -121,9 +99,10 @@ const set = async (data, loggedInUser = null) => {
       academic_year,
       link: link_to_paper,
       link_to_paper,
-      faculty_members: faculty_members.map(f => ({ faculty_id: f.faculty_id })),
-      students: students.map(s => ({ student_id: s.student_id })),
+      faculty_members,
+      students,
       external_authors,
+      external_contributors,
       metadata: {
         created_by: userId,
         change_log: [{
@@ -164,6 +143,7 @@ const transformPaper = (paper) => ({
   organizer: paper.organizer,
   venue: paper.venue,
   publisher: paper.publisher,
+  other_publisher: paper.other_publisher,
   isbn: paper.isbn,
   issn: paper.issn,
   volume: paper.volume,
@@ -188,6 +168,7 @@ const transformPaper = (paper) => ({
     roll_no: s.roll_no
   })),
   external_authors: paper.external_authors || [],
+  external_contributors: paper.external_contributors || [],
   metadata: paper.metadata || {}
 });
 
@@ -247,6 +228,7 @@ const update = async (paper_id, data, loggedInUser = null) => {
     if (data.organizer) updateFields.organizer = data.organizer;
     if (data.venue) updateFields.venue = data.venue;
     if (data.publisher) updateFields.publisher = data.publisher;
+    if (data.other_publisher !== undefined) updateFields.other_publisher = data.other_publisher;
     if (data.isbn) updateFields.isbn = data.isbn;
     if (data.issn) updateFields.issn = data.issn;
     if (data.volume) updateFields.volume = data.volume;
@@ -254,6 +236,7 @@ const update = async (paper_id, data, loggedInUser = null) => {
     if (data.year_of_publication) updateFields.year_of_publication = data.year_of_publication;
     if (data.doi) updateFields.doi = data.doi;
     if (data.indexing) updateFields.indexing = data.indexing;
+    if (data.paper_status) updateFields.paper_status = data.paper_status;
     if (data.award_received) updateFields.award_received = data.award_received;
     if (data.link_to_paper) updateFields.link_to_paper = data.link_to_paper;
     if (data.author_names) updateFields.author_names = data.author_names;
@@ -265,40 +248,9 @@ const update = async (paper_id, data, loggedInUser = null) => {
       }
       updateFields.external_authors = extAuthors;
     }
-    if (data.faculty_members) {
-      let fMembers = data.faculty_members;
-      if (typeof fMembers === 'string') {
-        try { fMembers = JSON.parse(fMembers); } catch (e) { fMembers = []; }
-      }
-      if (Array.isArray(fMembers)) {
-        updateFields.faculty_members = fMembers.map(f => {
-          if (typeof f === 'string') return { faculty_id: f };
-          return {
-            faculty_id: f.faculty_id || f.id || f.emp_code,
-            author_type: f.author_type,
-            name: f.name,
-            emp_code: f.emp_code,
-            role: f.role
-          };
-        }).filter(f => f.faculty_id || f.name || f.emp_code);
-      }
-    }
-    if (data.students) {
-      let sMembers = data.students;
-      if (typeof sMembers === 'string') {
-        try { sMembers = JSON.parse(sMembers); } catch (e) { sMembers = []; }
-      }
-      if (Array.isArray(sMembers)) {
-        updateFields.students = sMembers.map(s => {
-          if (typeof s === 'string') return { student_id: s };
-          return {
-            student_id: s.student_id || s.roll_no,
-            name: s.name,
-            roll_no: s.roll_no
-          };
-        }).filter(s => s.student_id || s.name || s.roll_no);
-      }
-    }
+    if (data.external_contributors) updateFields.external_contributors = parseList(data.external_contributors);
+    if (data.faculty_members) updateFields.faculty_members = normalizeFaculty(data.faculty_members);
+    if (data.students) updateFields.students = normalizeStudents(data.students);
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();

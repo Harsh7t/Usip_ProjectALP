@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeNumberInput, sanitizeSerialNumber, isSerialNumberField } from '../src/utils/aparInput.util.js';
+import { isInternalExportField } from '../src/utils/exportRecord.util.js';
+import { getCurrentAcademicYear } from '../src/utils/academicYears.js';
 import { getStepStorageKey, parseSavedStep } from '../src/utils/aparStep.util.js';
 
 test('decimal fields keep their decimal point', () => {
@@ -34,4 +36,19 @@ test('a saved step is not shared between users, roles or years', () => {
 test('an out-of-range or missing step falls back to step 1', () => {
   assert.equal(parseSavedStep('3', 5), 3);
   for (const bad of ['6', '0', null, 'x']) assert.equal(parseSavedStep(bad, 5), 1);
+});
+
+test('printed reports hide database IDs but keep IDs people use', () => {
+  assert.ok(isInternalExportField('_id', 'x'));
+  assert.ok(isInternalExportField('id', '6b2eb4cfafb260d3c11a71b8'));
+  assert.ok(isInternalExportField('paper_id', '3f2504e0-4f89-41d3-9a0c-0305e82c3301'));
+  assert.ok(isInternalExportField('visit_id', 'VIS-1766700000000-3f2504e0-4f89-41d3-9a0c-0305e82c3301'));
+  for (const [key, value] of [['faculty_id', 'FAC_PAWAN'], ['department_id', 'CSE'], ['membership_id', 'IEEE-1234'], ['title', '6b2eb4cfafb260d3c11a71b8']]) {
+    assert.equal(isInternalExportField(key, value), false, key);
+  }
+});
+
+test('the academic year does not move on 1 January', () => {
+  assert.equal(getCurrentAcademicYear(new Date('2027-01-05T06:00:00Z')), '2026-27');
+  assert.equal(getCurrentAcademicYear(new Date('2027-07-01T06:00:00Z')), '2027-28');
 });

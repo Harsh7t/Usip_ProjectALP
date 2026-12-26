@@ -15,7 +15,7 @@ const enterData = asyncHandler(async (req, res) => {
     }
 
     // Validation based on tableConfig required fields
-    const requiredFields = ['department_id', 'title_research', 'type_of_project', 'funding_agency_name', 'funding_type', 'year_of_sanction', 'academic_year', 'start_date', 'end_date', 'amount', 'status'];
+    const requiredFields = ['department_id', 'title_research', 'type_of_project', 'funding_agency_name', 'funding_type', 'academic_year', 'start_date', 'end_date'];
     const missingFields = requiredFields.filter(field => !data[field] && data[field] !== 0);
     if (missingFields.length > 0) {
         throw new ApiError(400, `Missing required fields: ${missingFields.join(', ')}`);

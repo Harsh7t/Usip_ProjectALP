@@ -1,6 +1,7 @@
 import { ResearchProject } from "../models/researchProject.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty, normalizeStudents, parseList } from '../utils/people.util.js';
 import mongoose from 'mongoose';
 
 /**
@@ -29,20 +30,16 @@ const set = async (data, loggedInUser = null) => {
       link,
       faculty_involved = [],
       students_involved = [],
-      external_collaborators = []
+      external_collaborators = [],
+      manpower_details = [],
+      role,
+      total_amount_sanctioned,
+      total_amount_used_this_year
     } = data;
 
     // Parse JSON strings if necessary
-    if (typeof faculty_involved === 'string') {
-      try { faculty_involved = JSON.parse(faculty_involved); } catch (e) {
-        faculty_involved = [];
-      }
-    }
-    if (typeof students_involved === 'string') {
-      try { students_involved = JSON.parse(students_involved); } catch (e) {
-        students_involved = [];
-      }
-    }
+    faculty_involved = normalizeFaculty(faculty_involved).map(f => ({ ...f, role: f.role || 'Investigator' }));
+    students_involved = normalizeStudents(students_involved).map(s => ({ ...s, role: s.role || 'Research Assistant' }));
 
     // console.log('[DEBUG] set ResearchFunding external_collaborators type:', typeof external_collaborators);
     // console.log('[DEBUG] set ResearchFunding external_collaborators value:', external_collaborators);
@@ -95,13 +92,17 @@ const set = async (data, loggedInUser = null) => {
       academic_year,
       start_date,
       end_date,
-      amount,
+      amount: amount ?? total_amount_sanctioned,
+      total_amount_sanctioned,
+      total_amount_used_this_year,
+      role,
+      manpower_details: parseList(manpower_details),
       status,
       outcome,
       remarks,
       link,
-      faculty_involved: faculty_involved.map(f => ({ faculty_id: f.faculty_id, role: f.role || 'Investigator' })),
-      students_involved: students_involved.map(s => ({ student_id: s.student_id, role: s.role || 'Research Assistant' })),
+      faculty_involved,
+      students_involved,
       external_collaborators,
       metadata: {
         created_by: userId,
@@ -147,6 +148,10 @@ const transformFunding = (project) => ({
   start_date: project.start_date,
   end_date: project.end_date,
   amount: project.amount,
+  total_amount_sanctioned: project.total_amount_sanctioned ?? project.amount,
+  total_amount_used_this_year: project.total_amount_used_this_year,
+  role: project.role,
+  manpower_details: project.manpower_details || [],
   status: project.status,
   outcome: project.outcome,
   remarks: project.remarks,
@@ -229,6 +234,13 @@ const update = async (funding_id, data, loggedInUser = null) => {
     if (data.start_date) updateFields.start_date = data.start_date;
     if (data.end_date) updateFields.end_date = data.end_date;
     if (data.amount !== undefined) updateFields.amount = data.amount;
+    if (data.total_amount_sanctioned !== undefined) {
+      updateFields.total_amount_sanctioned = data.total_amount_sanctioned;
+      updateFields.amount = data.total_amount_sanctioned;
+    }
+    if (data.total_amount_used_this_year !== undefined) updateFields.total_amount_used_this_year = data.total_amount_used_this_year;
+    if (data.role) updateFields.role = data.role;
+    if (data.manpower_details) updateFields.manpower_details = parseList(data.manpower_details);
     if (data.status) updateFields.status = data.status;
     if (data.outcome) updateFields.outcome = data.outcome;
     if (data.remarks) updateFields.remarks = data.remarks;
@@ -241,22 +253,10 @@ const update = async (funding_id, data, loggedInUser = null) => {
       updateFields.external_collaborators = extCollaborators;
     }
     if (data.faculty_involved) {
-      let fInv = data.faculty_involved;
-      if (typeof fInv === 'string') {
-        try { fInv = JSON.parse(fInv); } catch (e) { fInv = []; }
-      }
-      if (Array.isArray(fInv)) {
-        updateFields.faculty_involved = fInv.map(f => ({ faculty_id: f.faculty_id || f, role: f.role || 'Investigator' }));
-      }
+      updateFields.faculty_involved = normalizeFaculty(data.faculty_involved).map(f => ({ ...f, role: f.role || 'Investigator' }));
     }
     if (data.students_involved) {
-      let sInv = data.students_involved;
-      if (typeof sInv === 'string') {
-        try { sInv = JSON.parse(sInv); } catch (e) { sInv = []; }
-      }
-      if (Array.isArray(sInv)) {
-        updateFields.students_involved = sInv.map(s => ({ student_id: s.student_id || s, role: s.role || 'Research Assistant' }));
-      }
+      updateFields.students_involved = normalizeStudents(data.students_involved).map(s => ({ ...s, role: s.role || 'Research Assistant' }));
     }
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;

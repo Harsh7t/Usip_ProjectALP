@@ -16,7 +16,7 @@ export const errorHandler = (err, req, res, next)=>{
 
     if (err?.name === 'MulterError') {
         const message = err.code === 'LIMIT_FILE_SIZE'
-            ? 'File exceeds the 50 MB limit'
+            ? 'The file is too large'
             : err.message;
         return res.status(400).json({ message, statusCode: 400, errors: [], success: false });
     }

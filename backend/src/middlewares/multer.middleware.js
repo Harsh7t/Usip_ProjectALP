@@ -2,6 +2,7 @@ import multer from "multer"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
+import { ApiError } from "../utils/api-error.js"
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -35,7 +36,17 @@ export const upload = multer({
     if (mimetype && extname) {
       return cb(null, true)
     } else {
-      cb(new Error('Invalid file type. Only images, PDFs, and documents are allowed.'))
+      cb(new ApiError(400, 'Invalid file type. Only images, PDFs, and documents are allowed.'))
     }
+  }
+})
+
+// Profile photos: the controller also checks the file's contents and size.
+export const uploadPhoto = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: function (req, file, cb) {
+    if (/^\.(jpe?g|png|webp)$/i.test(path.extname(file.originalname))) return cb(null, true)
+    cb(new ApiError(400, 'Unsupported file type. Allowed: jpeg, png, webp'))
   }
 })

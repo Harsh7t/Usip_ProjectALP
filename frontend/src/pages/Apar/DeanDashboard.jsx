@@ -5,13 +5,9 @@ import { FiArchive, FiCheckCircle, FiClock, FiLoader, FiSearch, FiUsers, FiX } f
 import { aparFormReportingService } from '../../services/apar_form_reporting.service.js';
 import { DepartmentService } from '../../services/department.services.js';
 import AparShellHeader from '../../components/AparShellHeader.jsx';
+import { getCurrentAcademicYear, getLastAcademicYears } from '../../utils/academicYears.js';
 
 const normalizeAY = (value) => String(value || '').replace(/\s+/g, '').replace(/\//g, '-').trim();
-
-const getCurrentAcademicYear = () => {
-  const start = new Date().getFullYear();
-  return `${start}-${String(start + 1).slice(-2)}`;
-};
 
 const getStatusColor = (status) => {
   const normalized = String(status || '').toLowerCase();
@@ -22,6 +18,15 @@ const getStatusColor = (status) => {
   if (normalized.includes('forwarded')) return 'bg-purple-100 text-purple-800';
   if (normalized.includes('submitted')) return 'bg-blue-100 text-blue-800';
   return 'bg-gray-100 text-gray-800';
+};
+
+const getStatusDot = (status) => {
+  const normalized = String(status || '').toLowerCase();
+  if (normalized.includes('query')) return 'bg-yellow-500';
+  if (normalized.includes('accepted')) return 'bg-green-500';
+  if (normalized.includes('forwarded')) return 'bg-purple-500';
+  if (normalized.includes('submitted')) return 'bg-blue-500';
+  return 'bg-gray-500';
 };
 
 const formatDate = (value) => {
@@ -47,18 +52,11 @@ export default function DeanDashboard() {
   const [facultyHistory, setFacultyHistory] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  const availableYears = useMemo(() => {
-    const currentYear = new Date().getFullYear();
-    return Array.from({ length: 10 }, (_, index) => {
-      const start = currentYear - index;
-      return `${start}-${String(start + 1).slice(-2)}`;
-    });
-  }, []);
+  const availableYears = useMemo(() => getLastAcademicYears(10), []);
 
   const loadDepartments = useCallback(async () => {
     try {
       const response = await DepartmentService.getDepartmentList();
-      console.log('Departments response:', response);
       setDepartments(Array.isArray(response) ? response : []);
     } catch (err) {
       console.error('failed to load departments', err);
@@ -69,8 +67,7 @@ export default function DeanDashboard() {
     setLoading(true);
     setError('');
     try {
-      const departmentId = selectedDepartment === 'all' ? undefined : selectedDepartment;
-      const response = await aparFormReportingService.getDeanStatus(normalizeAY(currentAY), departmentId);
+      const response = await aparFormReportingService.getDeanStatus(normalizeAY(currentAY), selectedDepartment);
       setRows(Array.isArray(response?.rows) ? response.rows : []);
       setSummary({
         totalFaculty: response?.totalFaculty || 0,
@@ -120,7 +117,7 @@ export default function DeanDashboard() {
     setHistoryLoading(true);
     try {
       const response = await aparFormReportingService.getFacultyHistoryByDean(facultyId, ay);
-      setFacultyHistory(Array.isArray(response?.data) ? response.data : []);
+      setFacultyHistory(Array.isArray(response) ? response : []);
     } catch (err) {
       console.error('failed to load faculty history', err);
       setFacultyHistory([]);
@@ -140,7 +137,7 @@ export default function DeanDashboard() {
       <div className="mx-auto max-w-7xl">
         <AparShellHeader
           title="Dean APAR Dashboard"
-          subtitle="Track APAR submission status for faculty in your mapped department"
+          subtitle="Track APAR submission status for faculty across departments"
           backTo="/"
           actions={
             <button
@@ -232,7 +229,7 @@ export default function DeanDashboard() {
             <div className="p-12 text-center text-red-600">{error}</div>
           ) : filteredRows.length === 0 ? (
             <div className="p-12 text-center text-gray-500">
-              {rows.length === 0 ? 'No faculty records found for your mapped department.' : 'No matching faculty records found.'}
+              {rows.length === 0 ? 'No faculty records found for this selection.' : 'No matching faculty records found.'}
             </div>
           ) : (
             <div className="data-table-wrapper">
@@ -334,11 +331,7 @@ export default function DeanDashboard() {
                     <div className="space-y-3">
                       {facultyHistory.map((historyItem, index) => (
                         <div key={index} className="flex items-start gap-3 rounded-lg bg-gray-50 p-3">
-                          <div className={`mt-1 h-2 w-2 rounded-full ${
-                            historyItem.status.includes('accepted') || historyItem.status.includes('review') ? 'bg-green-500' :
-                            historyItem.status.includes('query') ? 'bg-yellow-500' :
-                            historyItem.status.includes('submitted') ? 'bg-blue-500' : 'bg-gray-500'
-                          }`} />
+                          <div className={`mt-1 h-2 w-2 rounded-full ${getStatusDot(historyItem.status)}`} />
                           <div className="flex-1">
                             <div className="text-sm font-medium text-gray-900">{historyItem.status}</div>
                             <div className="text-xs text-gray-500">

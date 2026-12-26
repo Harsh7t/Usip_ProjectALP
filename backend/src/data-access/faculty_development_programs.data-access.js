@@ -2,6 +2,7 @@ import { FacultyActivity } from "../models/facultyActivity.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { normalizeFaculty } from '../utils/people.util.js';
 
 /**
  * Faculty Development Programs Data Access Layer
@@ -230,24 +231,7 @@ const update = async (program_id, data, loggedInUser = null) => {
       }
       updateFields.external_participants = extParticipants;
     }
-    if (data.faculty_participants) {
-      let fParticipants = data.faculty_participants;
-      if (typeof fParticipants === 'string') {
-        try { fParticipants = JSON.parse(fParticipants); } catch (e) { fParticipants = []; }
-      }
-      if (Array.isArray(fParticipants)) {
-        updateFields.faculty_participants = fParticipants.map(f => {
-          if (typeof f === 'string') return { faculty_id: f };
-          return {
-            faculty_id: f.faculty_id || f.id || f.emp_code,
-            author_type: f.author_type,
-            name: f.name,
-            emp_code: f.emp_code,
-            role: f.role || 'Participant'
-          };
-        }).filter(f => f.faculty_id || f.name || f.emp_code);
-      }
-    }
+    if (data.faculty_participants) updateFields.faculty_participants = normalizeFaculty(data.faculty_participants).map(f => ({ ...f, role: f.role || 'Participant' }));
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
     updateFields['metadata.updated_at'] = new Date();

@@ -3,11 +3,39 @@ import { Faculty } from "../models/faculty.model.js";
 import { v4 as uuidv4 } from 'uuid';
 import mongoose from 'mongoose';
 import { triggerAparAutoSyncMultiple } from '../utils/apar-auto-sync.js';
+import { parseList } from '../utils/people.util.js';
 
 /**
  * PhD Defence Data Access Layer
  * Updated to use separate PhdDefence collection
  */
+
+// Entry forms send member_type / faculty_id / name; the APAR form and older
+// records use the co_supervisor_id and external_* names stored in the database.
+const normalizeCoSupervisors = (value) => parseList(value).map(c => {
+  if (typeof c !== 'object') return { co_supervisor_id: String(c) };
+  const type = c.affiliation_type || c.member_type || 'Internal';
+  return type === 'External'
+    ? {
+      affiliation_type: 'External',
+      external_name: c.external_name || c.name,
+      external_affiliation: c.external_affiliation || c.emp_code
+    }
+    : { affiliation_type: 'Internal', co_supervisor_id: c.co_supervisor_id || c.faculty_id };
+});
+
+const normalizeCommittee = (value) => parseList(value).map(m => (typeof m === 'object'
+  ? { member_id: m.member_id, name: m.name, role: m.role }
+  : { member_id: String(m) }));
+
+// Give the entry form back the field names it uses, so editing keeps the people.
+const toFormCoSupervisor = (cs) => ({
+  ...cs,
+  member_type: cs.affiliation_type || 'Internal',
+  ...(cs.affiliation_type === 'External'
+    ? { name: cs.external_name, emp_code: cs.external_affiliation }
+    : { faculty_id: cs.co_supervisor_id })
+});
 
 /**
  * Helper function to populate names for co-supervisors and committee members
@@ -25,7 +53,7 @@ const populateNames = async (defence) => {
       facultyMap = new Map(coSupFaculty.map(f => [f.faculty_id, f.name]));
     }
     result.co_supervisors = result.co_supervisors.map(cs => ({
-      ...cs,
+      ...toFormCoSupervisor(cs),
       co_supervisor_name: cs.affiliation_type === 'External' ? cs.external_name : (facultyMap.get(cs.co_supervisor_id) || cs.co_supervisor_id),
       external_affiliation: cs.external_affiliation
     }));
@@ -39,7 +67,7 @@ const populateNames = async (defence) => {
       const facultyMap = new Map(memberFaculty.map(f => [f.faculty_id, f.name]));
       result.committee_members = result.committee_members.map(m => ({
         ...m,
-        member_name: facultyMap.get(m.member_id) || m.member_id
+        member_name: m.name || facultyMap.get(m.member_id) || m.member_id
       }));
     }
   }
@@ -58,6 +86,8 @@ const set = async (data, loggedInUser = null) => {
       thesis_type,
       supervisor_id,
       supervisor_name,
+      supervision_location,
+      date_of_registration,
       date_of_admission,
       date_of_src,
       date_of_defence,
@@ -72,24 +102,8 @@ const set = async (data, loggedInUser = null) => {
     } = data;
 
     // Parse JSON strings if necessary
-    if (typeof co_supervisors === 'string') {
-      try { co_supervisors = JSON.parse(co_supervisors); } catch (e) {
-        co_supervisors = [];
-      }
-    }
-    if (Array.isArray(co_supervisors)) {
-      co_supervisors = co_supervisors.map(c => typeof c === 'string' ? { co_supervisor_id: c } : {
-        affiliation_type: c.affiliation_type || 'Internal',
-        co_supervisor_id: c.co_supervisor_id,
-        external_name: c.external_name,
-        external_affiliation: c.external_affiliation
-      });
-    }
-    if (typeof committee_members === 'string') {
-      try { committee_members = JSON.parse(committee_members); } catch (e) {
-        committee_members = [];
-      }
-    }
+    co_supervisors = normalizeCoSupervisors(co_supervisors);
+    committee_members = normalizeCommittee(committee_members);
     if (typeof external_examiners === 'string') {
       try { external_examiners = JSON.parse(external_examiners); } catch (e) {
         external_examiners = [];
@@ -124,6 +138,8 @@ const set = async (data, loggedInUser = null) => {
       thesis_type,
       supervisor_id,
       supervisor_name,
+      supervision_location,
+      date_of_registration,
       date_of_admission,
       date_of_src,
       date_of_defence,
@@ -244,6 +260,8 @@ const update = async (defence_id, data, loggedInUser = null) => {
     if (data.thesis_type) updateFields.thesis_type = data.thesis_type;
     if (data.supervisor_id) updateFields.supervisor_id = data.supervisor_id;
     if (data.supervisor_name) updateFields.supervisor_name = data.supervisor_name;
+    if (data.supervision_location) updateFields.supervision_location = data.supervision_location;
+    if (data.date_of_registration) updateFields.date_of_registration = data.date_of_registration;
     if (data.date_of_admission) updateFields.date_of_admission = data.date_of_admission;
     if (data.date_of_src) updateFields.date_of_src = data.date_of_src;
     if (data.date_of_defence) updateFields.date_of_defence = data.date_of_defence;
@@ -261,30 +279,9 @@ const update = async (defence_id, data, loggedInUser = null) => {
     }
 
     // Also handle co_supervisors and committee_members for JSON parsing if necessary
-    if (data.co_supervisors) {
-      let coSup = data.co_supervisors;
-      if (typeof coSup === 'string') {
-        try { coSup = JSON.parse(coSup); } catch (e) { coSup = []; }
-      }
-      if (Array.isArray(coSup)) {
-        updateFields.co_supervisors = coSup.map(c => typeof c === 'string' ? { co_supervisor_id: c } : {
-          affiliation_type: c.affiliation_type || 'Internal',
-          co_supervisor_id: c.co_supervisor_id,
-          external_name: c.external_name,
-          external_affiliation: c.external_affiliation
-        });
-      }
-    }
+    if (data.co_supervisors) updateFields.co_supervisors = normalizeCoSupervisors(data.co_supervisors);
 
-    if (data.committee_members) {
-      let commMem = data.committee_members;
-      if (typeof commMem === 'string') {
-        try { commMem = JSON.parse(commMem); } catch (e) { commMem = []; }
-      }
-      if (Array.isArray(commMem)) {
-        updateFields.committee_members = commMem.map(m => ({ member_id: m.member_id || m }));
-      }
-    }
+    if (data.committee_members) updateFields.committee_members = normalizeCommittee(data.committee_members);
 
 
     const userId = loggedInUser?.userId || loggedInUser?.id || null;
