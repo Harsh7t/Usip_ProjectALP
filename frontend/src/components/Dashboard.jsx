@@ -573,7 +573,7 @@ const AXIS_TICK = { fontSize: 12, fill: '#5c5349' };
 const AXIS_LINE = { stroke: '#b9ad9c' };
 const GRID_COLOR = '#ddd5c7';
 const BAR_LABEL = { fontSize: 12, fill: '#1f1a15', fontWeight: 500 };
-const TOOLTIP_STYLE = { border: '1px solid #1f1a15', borderRadius: 0, background: '#f6f2ea', color: '#1f1a15', fontSize: 13 };
+const TOOLTIP_STYLE = { border: '1px solid #1f1a15', borderRadius: 10, background: '#f6f2ea', color: '#1f1a15', fontSize: 13 };
 const TOOLTIP = { contentStyle: TOOLTIP_STYLE, itemStyle: { color: '#1f1a15' }, cursor: { fill: 'rgb(31 26 21 / 0.05)' } };
 
 const StatCard = ({ label, value, subtext, onClick, isActive }) => {

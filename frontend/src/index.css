@@ -59,6 +59,8 @@
 /* Data tables */
 .data-table-wrapper {
     @apply overflow-hidden border border-ink/20 bg-sheet;
+    border-radius: 1rem;
+    overflow: hidden;
 }
 
 .data-table-scroll {
