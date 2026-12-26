@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { signOutToHome } from '../../utils/signOut.js';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { AparFormGradedService } from '../../services/apar_form_graded.services.js';
 import { aparInitializeSession } from '../../store/slices/aparAuthSlice.js';
@@ -15,6 +15,7 @@ import AparShellHeader from '../../components/AparShellHeader.jsx';
 
 export default function OfficerDashboard() {
     const navigate = useNavigate();
+    const notice = useLocation().state?.notice;
     const dispatch = useDispatch();
     const { user } = useSelector((state) => state.aparAuth);
     const [showStatusModal, setShowStatusModal] = useState(false);
@@ -281,6 +282,12 @@ export default function OfficerDashboard() {
                         </>
                     }
                 />
+
+                {notice && (
+                    <p role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+                        {notice}
+                    </p>
+                )}
 
                 {/* Faculty Profile Image & Info */}
                 {user?.name && (

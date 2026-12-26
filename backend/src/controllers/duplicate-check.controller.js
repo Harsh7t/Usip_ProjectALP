@@ -14,6 +14,7 @@ import { Faculty } from "../models/faculty.model.js";
 import { Student } from "../models/student.model.js";
 import { StudentActivity } from "../models/studentActivity.model.js";
 import { assertFacultyAccess } from "../utils/apar-access.js";
+import { normalizeIsbn } from "../utils/isbn.util.js";
 import { hasAnyRole } from "../middlewares/auth.middleware.js";
 import { ROLES } from "../config/roles.js";
 
@@ -49,6 +50,8 @@ const checkDuplicate = asyncHandler(async (req, res) => {
         if (typeof val === 'number') return String(val);
         return String(val || '').toLowerCase();
     };
+
+    const normalizeField = (field, val) => (field === 'isbn_number' ? normalizeIsbn(val) : normalize(val));
 
     // Matching strategies for each entity type
     const strategies = {
@@ -156,7 +159,7 @@ const checkDuplicate = asyncHandler(async (req, res) => {
     const inputFields = {};
     strategy.fields.forEach(field => {
         if (data[field] !== undefined && data[field] !== null && data[field] !== '') {
-            inputFields[field] = normalize(data[field]);
+            inputFields[field] = normalizeField(field, data[field]);
         }
     });
 
@@ -187,7 +190,7 @@ const checkDuplicate = asyncHandler(async (req, res) => {
 
         strategy.fields.forEach(field => {
             if (inputFields[field]) {
-                const entryValue = normalize(entry[field]);
+                const entryValue = normalizeField(field, entry[field]);
                 if (inputFields[field] === entryValue) {
                     matchCount++;
                     matchedFields.push(field);

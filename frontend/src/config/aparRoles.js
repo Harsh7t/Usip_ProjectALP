@@ -5,6 +5,10 @@ export const ROLES = {
   DEAN: 'Dean'
 };
 
+// Statuses in which the reporting officer can assess, forward or query a form.
+// Keep in step with submitReportingAssessment in the backend.
+export const REPORTING_ACTION_STATUSES = ['Submitted', 'Query Raised', 'Query Raised by Reviewing officer'];
+
 export const ROLE_LABELS = {
   [ROLES.OFFICER]: 'Officer (Graded)',
   [ROLES.REVIEWING_OFFICER]: 'Reviewing Officer',
