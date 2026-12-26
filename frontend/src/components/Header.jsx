@@ -239,7 +239,7 @@ export default function Header({ setMobileMenuOpen }) {
           </button>
         )}
         {isOpen && (
-          <div className="absolute z-20 mt-2 w-full border border-ink bg-sheet text-ink">
+          <div className="absolute z-20 mt-2 w-full overflow-hidden rounded-xl border border-ink bg-sheet text-ink">
             {filteredRoutes.length === 0 ? (
               <p className="px-4 py-5 text-sm text-ink/75">No forms found for “{query.trim()}”.</p>
             ) : (

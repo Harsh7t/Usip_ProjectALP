@@ -169,7 +169,7 @@ export default function FeedbackAnalysis() {
 
                         <section className="at-sheet p-5 sm:p-8">
                             <h2>Upload Data</h2>
-                            <div className="relative mt-5 border border-dashed border-ink/60 px-6 py-12 text-center transition-colors duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink hover:bg-ink/4">
+                            <div className="relative mt-5 rounded-xl border border-dashed border-ink/60 px-6 py-12 text-center transition-colors duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink hover:bg-ink/4">
                                 <input
                                     type="file"
                                     aria-label="Excel or CSV file with the responses"

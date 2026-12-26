@@ -294,7 +294,7 @@ const ColumnManager = ({ columns, defaultColumns, setColumns, onClose }) => {
 
   return (
     <div
-      className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute top-full right-0 mt-2 z-50 w-80 border border-ink bg-white animate-in fade-in slide-in-from-top-2 duration-200"
+      className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute top-full right-0 mt-2 z-50 w-80 rounded-xl border border-ink bg-white animate-in fade-in slide-in-from-top-2 duration-200"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100">
@@ -498,7 +498,7 @@ const FilterSection = ({ columns, pendingFilters, setPendingFilters, onApply, on
 
   return (
     <div
-      className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute top-full right-0 mt-2 z-50 w-[90vw] max-w-[800px] border border-ink bg-white animate-in fade-in slide-in-from-top-2 duration-200"
+      className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute top-full right-0 mt-2 z-50 w-[90vw] max-w-[800px] rounded-xl border border-ink bg-white animate-in fade-in slide-in-from-top-2 duration-200"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100">
@@ -832,7 +832,7 @@ export default function TablePage({ config }) {
                 Export
               </button>
               {isExportMenuOpen && (
-                <div className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute right-0 mt-2 z-50 w-48 border border-ink bg-white py-1">
+                <div className="max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:mt-0 max-sm:w-auto absolute right-0 mt-2 z-50 w-48 rounded-xl border border-ink bg-white py-1">
                   <button
                     onClick={handleExportExcel}
                     className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600"

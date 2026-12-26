@@ -204,7 +204,7 @@ export default function DeanDashboard() {
 
         {statusModalOpen && selectedFaculty && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
-            <div role="dialog" aria-modal="true" aria-labelledby="status-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col border border-ink bg-sheet">
+            <div role="dialog" aria-modal="true" aria-labelledby="status-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-ink bg-sheet">
               <div className="flex items-start justify-between gap-6 border-b border-ink/20 px-6 py-5">
                 <h2 id="status-title">{selectedFaculty.name}</h2>
                 <button

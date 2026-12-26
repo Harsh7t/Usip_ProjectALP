@@ -27,6 +27,7 @@ export default function OfficerDashboard() {
     const { socket } = useSocket();
     const lastRefreshRef = useRef(0);
     const fileInputRef = useRef(null);
+    const [brokenPhotos, setBrokenPhotos] = useState([]);
     const [avatarUploading, setAvatarUploading] = useState(false);
 
     // 1. Replaced hardcoded CURRENT_AY with state
@@ -164,6 +165,9 @@ export default function OfficerDashboard() {
     const avatarSrc = user?.avatar?.startsWith('profilepicture/')
         ? `${new Api().client.defaults.baseURL}/apar/mongo/document?path=${encodeURIComponent(user.avatar)}`
         : user?.avatar || computedExternalImage(user?.name);
+    // Try the chosen photo, then the one on dtu.ac.in, then show an initial.
+    const photoSrc = [avatarSrc, computedExternalImage(user?.name)].find((url) => !brokenPhotos.includes(url));
+    const photoFailed = !photoSrc;
 
     const handleAvatarSelected = async (e) => {
         const file = e?.target?.files?.[0];
@@ -219,7 +223,7 @@ export default function OfficerDashboard() {
 
     return (
         <div>
-            <div className="mx-auto max-w-5xl">
+            <div className="mx-auto max-w-7xl">
                 <PageHeader
                     title="Officer Dashboard"
                     subtitle="Fill in, submit and follow your annual performance appraisal."
@@ -234,19 +238,18 @@ export default function OfficerDashboard() {
                 {user?.name && (
                     <section className="mb-10 flex items-start gap-5 sm:items-center sm:gap-7">
                         <div className="shrink-0">
-                            <img
-                                src={avatarSrc}
-                                alt={user.name}
-                                className="h-28 w-24 border border-ink/20 bg-sheet object-cover object-top"
-                                onError={(e) => {
-                                    e.target.onerror = null;
-                                    if (user?.avatar) {
-                                        e.target.src = computedExternalImage(user?.name);
-                                        return;
-                                    }
-                                    e.target.style.display = 'none';
-                                }}
-                            />
+                            {photoFailed ? (
+                                <span aria-hidden="true" className="flex h-24 w-24 items-center justify-center rounded-[999px] bg-oxblood text-4xl font-medium text-sheet">
+                                    {user.name.replace(/^(Dr|Prof|Professor|Mr|Ms|Mrs)\.?\s+/i, '').charAt(0).toUpperCase()}
+                                </span>
+                            ) : (
+                                <img
+                                    src={photoSrc}
+                                    alt={user.name}
+                                    className="h-28 w-24 rounded-2xl border border-ink/20 bg-sheet object-cover object-top"
+                                    onError={() => setBrokenPhotos((urls) => [...urls, photoSrc])}
+                                />
+                            )}
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
@@ -411,7 +414,7 @@ export default function OfficerDashboard() {
 
                 {showStatusModal && currentYearForm && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
-                        <div role="dialog" aria-modal="true" aria-labelledby="journey-title" className="flex max-h-[85vh] w-full max-w-lg flex-col border border-ink bg-sheet">
+                        <div role="dialog" aria-modal="true" aria-labelledby="journey-title" className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-ink bg-sheet">
                             <div className="flex items-start justify-between gap-6 border-b border-ink/20 px-6 py-5">
                                 <h3 id="journey-title" className="at-title text-chapter">APAR journey, {currentAY}</h3>
                                 <button type="button" onClick={() => setShowStatusModal(false)} className="at-link text-sm">
@@ -444,7 +447,7 @@ export default function OfficerDashboard() {
 
                 {deleteTarget && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
-                        <div role="dialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-md border border-ink bg-sheet p-7">
+                        <div role="dialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-md rounded-2xl border border-ink bg-sheet p-7">
                             <h3 id="delete-title" className="at-title text-chapter">Delete this draft?</h3>
                             <p className="mt-3 text-ink/80">
                                 This permanently deletes the <span className="font-medium text-ink">{deleteTarget.ay}</span> APAR draft and everything saved in it. It can&rsquo;t be undone.

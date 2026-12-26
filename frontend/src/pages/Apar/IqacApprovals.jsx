@@ -122,7 +122,7 @@ export default function IqacApprovals() {
 
   return (
     <div>
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-7xl">
         <PageHeader
           title="IQAC Faculty Approvals"
           subtitle="Check the IQAC records linked to your work before they are saved."
@@ -197,7 +197,7 @@ export default function IqacApprovals() {
 
       {decision && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="decision-title" className="w-full max-w-2xl border border-ink bg-sheet p-6">
+          <div role="dialog" aria-modal="true" aria-labelledby="decision-title" className="w-full max-w-2xl rounded-2xl border border-ink bg-sheet p-6">
             <h2 id="decision-title">
               {decision.action === 'approve' ? 'Correct & Accept IQAC Entry' : 'Reject IQAC Entry'}
             </h2>

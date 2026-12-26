@@ -241,7 +241,7 @@ const NotificationBell = () => {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={handleToggle}
-                className="relative cursor-pointer border border-current/30 p-2.5 transition-colors duration-200 hover:border-current"
+                className="relative cursor-pointer rounded-lg border border-current/30 p-2.5 transition-colors duration-200 hover:border-current"
                 aria-label="Notifications"
             >
                 <FiBell className="w-5 h-5" />
@@ -253,7 +253,7 @@ const NotificationBell = () => {
             </button>
 
             {isOpen && (
-                <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96 z-50 overflow-hidden border border-ink bg-sheet text-ink">
+                <div className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96 z-50 overflow-hidden rounded-xl border border-ink bg-sheet text-ink">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/60 px-5 py-4">
                         <h3 className="text-lg font-semibold text-ink">
                             Notifications

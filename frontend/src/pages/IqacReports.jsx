@@ -402,7 +402,7 @@ const formatIqacValue = (value) => {
                     type="button"
                     onClick={() => setReportType(type)}
                     aria-pressed={reportType === type}
-                    className={`-ml-px h-12 flex-1 cursor-pointer border border-ink font-medium transition-colors duration-200 first:ml-0 ${reportType === type ? 'bg-ink text-sheet' : 'hover:bg-ink/6'}`}
+                    className={`-ml-px h-12 flex-1 cursor-pointer border border-ink font-medium transition-colors duration-200 first:ml-0 first:rounded-l-lg last:rounded-r-lg ${reportType === type ? 'bg-ink text-sheet' : 'hover:bg-ink/6'}`}
                   >
                     {label}
                   </button>

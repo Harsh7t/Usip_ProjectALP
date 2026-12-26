@@ -597,7 +597,7 @@ export default function Profile() {
   return (
     <div>
       
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-7xl">
         <PageHeader
           title="My Profile"
           subtitle="Update your personal and professional information"

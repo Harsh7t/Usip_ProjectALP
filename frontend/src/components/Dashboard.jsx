@@ -584,7 +584,7 @@ const StatCard = ({ label, value, subtext, onClick, isActive }) => {
       {subtext && <span className="mt-1 block text-label text-ink/70">{subtext}</span>}
     </>
   );
-  const frame = '-ml-px -mt-px flex flex-col items-start border border-ink/20 p-4 text-left';
+  const frame = 'flex flex-col items-start rounded-2xl border border-ink/20 p-4 text-left';
 
   if (!onClick) return <div className={frame}>{content}</div>;
 
@@ -972,7 +972,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 pl-px pt-px lg:grid-cols-5">
+      <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard label="Total Programs" value={stats.departments.toLocaleString()} isActive={activeTable === 'departments'} onClick={() => handleCardClick('departments')} />
         <StatCard label="Total Students" value={stats.students.toLocaleString()} isActive={activeTable === 'students'} onClick={() => handleCardClick('students')} />
         <StatCard label="Total Faculty" value={stats.faculty.toLocaleString()} isActive={activeTable === 'faculty'} onClick={() => handleCardClick('faculty')} />

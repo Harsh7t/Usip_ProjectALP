@@ -1,5 +1,5 @@
 /* The portal's "Atelier" look: warm paper, one ink, one oxblood accent, a large
-   serif for page titles and square corners. Adapted from the premium-atelier
+   serif for page titles and softly rounded corners. Adapted from the premium-atelier
    starter; the status colours, filled buttons and compact tables are additions
    for form and table screens.
 
@@ -51,11 +51,11 @@
     }
 
     .at-sheet {
-        @apply border border-ink/20 bg-sheet;
+        @apply rounded-2xl border border-ink/20 bg-sheet;
     }
 
     .at-btn {
-        @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-ink/60 px-5 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-ink hover:bg-ink/5 disabled:cursor-not-allowed disabled:border-ink/25 disabled:text-ink/60 disabled:hover:bg-transparent;
+        @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-ink/60 px-5 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:border-ink hover:bg-ink/5 disabled:cursor-not-allowed disabled:border-ink/25 disabled:text-ink/60 disabled:hover:bg-transparent;
     }
 
     .at-btn-primary {
@@ -106,12 +106,12 @@
         --color-gray-800: #2c251f;
         --color-gray-900: var(--color-ink);
 
-        --radius-sm: 0;
-        --radius-md: 0;
-        --radius-lg: 0;
-        --radius-xl: 0;
-        --radius-2xl: 0;
-        --radius-3xl: 0;
+        --radius-sm: 0.375rem;
+        --radius-md: 0.5rem;
+        --radius-lg: 0.625rem;
+        --radius-xl: 0.75rem;
+        --radius-2xl: 1rem;
+        --radius-3xl: 1rem;
     }
 
     .atelier {
@@ -287,10 +287,6 @@
         border-color: var(--color-ink);
     }
 
-    .atelier .rounded {
-        border-radius: 0;
-    }
-
     /* Page and section titles use the serif; smaller headings stay in the sans. */
     .atelier h1 {
         font-family: var(--font-display);
@@ -331,7 +327,7 @@
 
     /* Pop-up messages: a plain sheet, with the colour in the text and border. */
     .atelier [data-sonner-toaster][data-sonner-theme] {
-        --border-radius: 0;
+        --border-radius: 0.75rem;
         --normal-bg: var(--color-sheet);
         --normal-border: var(--color-ink);
         --normal-text: var(--color-ink);
@@ -354,11 +350,6 @@
         box-shadow: none;
     }
 
-    /* Square badges and markers. Spinners stay round. */
-    .atelier .rounded-full:not(.animate-spin) {
-        border-radius: 0;
-    }
-
     /* Nothing jumps or grows on hover. */
     .atelier [class*='hover:-translate-y']:hover {
         translate: none;
@@ -373,7 +364,7 @@
     .atelier select,
     .atelier textarea {
         border: 1px solid color-mix(in srgb, var(--color-ink) 60%, transparent);
-        border-radius: 0;
+        border-radius: var(--radius-lg);
         background-color: var(--color-sheet);
         color: var(--color-ink);
         box-shadow: none;
