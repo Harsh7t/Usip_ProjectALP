@@ -246,7 +246,7 @@ const NotificationBell = () => {
             >
                 <FiBell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-[10px] font-bold leading-none text-white transform translate-x-1/3 -translate-y-1/4 bg-oxblood [.iqac-header_&]:bg-sheet [.iqac-header_&]:text-oxblood">
+                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-[10px] font-bold leading-none text-white transform translate-x-1/3 -translate-y-1/4 bg-oxblood">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}

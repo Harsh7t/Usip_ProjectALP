@@ -200,7 +200,7 @@ export default function Header({ setMobileMenuOpen }) {
   const scopeLabel = `${academicYear === 'All' ? 'All years' : academicYear}, ${departmentLabel === 'All' ? 'all branches' : departmentLabel}`;
 
   return (
-    <header className="iqac-header sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 px-4 sm:h-20 sm:gap-6 sm:px-6 lg:px-8">
+    <header className="iqac-header sticky top-3 z-30 mx-3 mt-3 flex h-16 shrink-0 items-center gap-3 px-4 sm:mx-6 sm:gap-6 sm:px-5 lg:mx-8">
       <button
         type="button"
         onClick={() => setMobileMenuOpen(true)}
@@ -271,7 +271,7 @@ export default function Header({ setMobileMenuOpen }) {
 
       <div className="ml-auto flex items-center gap-2 sm:gap-5">
         {scopeIsActive && (
-          <Link to="/app" className="at-link hidden text-sm text-sheet decoration-sheet/60 hover:text-sheet hover:decoration-sheet xl:inline" title="Change filters on Dashboard">{scopeLabel}</Link>
+          <Link to="/app" className="at-link hidden text-sm decoration-oxblood/60 xl:inline" title="Change filters on Dashboard">{scopeLabel}</Link>
         )}
         <NotificationBell />
 
@@ -282,19 +282,19 @@ export default function Header({ setMobileMenuOpen }) {
             aria-expanded={profileDropdownOpen}
             className="flex min-h-11 cursor-pointer items-center gap-2.5 text-left text-sm"
           >
-            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[999px] bg-sheet font-medium text-oxblood">
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[999px] bg-oxblood font-medium text-sheet">
               {displayName.charAt(0).toUpperCase()}
             </span>
             <span className="hidden sm:block">
               <span className="block max-w-[180px] truncate font-medium">{displayName}</span>
-              <span className="block text-label text-sheet/85">{roleLabel}</span>
+              <span className="block text-label text-ink/75">{roleLabel}</span>
             </span>
             <span className="sr-only sm:hidden">Account</span>
             <FiChevronDown className={`h-4 w-4 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {profileDropdownOpen && (
-            <div className="iqac-menu absolute right-0 z-50 mt-3 sm:mt-6 w-64 text-sm">
+            <div className="iqac-menu absolute right-0 z-50 mt-5 w-64 text-sm">
               <div className="border-b border-ink/20 p-4">
                 <p className="truncate font-medium">{displayName}</p>
                 <p className="text-ink/75">{roleLabel}</p>
