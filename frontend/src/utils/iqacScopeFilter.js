@@ -29,7 +29,8 @@ export const matchesDepartment = (record, departmentId) => {
   const dept =
     record?.department_id ??
     record?.departmentId ??
-    record?.personal?.department_id;
+    record?.personal?.department_id ??
+    record?.professional_info?.department;
 
   if (dept == null || dept === '') {
     return false;
@@ -46,8 +47,12 @@ export const matchesAcademicYear = (record, academicYear) => {
   const variants = new Set(getAcademicYearVariants(academicYear));
   const start = parseInt(String(academicYear).split('-')[0], 10);
 
+  // A stated session decides on its own; other dates (such as the entry date) are only a fallback.
+  if (record?.academic_year) {
+    return variants.has(String(record.academic_year).trim());
+  }
+
   const directYearValues = [
-    record?.academic_year,
     record?.ay,
     record?.year,
     record?.year_of_publication,

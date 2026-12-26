@@ -7,6 +7,15 @@ import mongoose from 'mongoose';
  * Updated to use StudentActivity collection with type='financial_support'
  */
 
+// The form uses name / roll_no; the collection stores student_name / student_id.
+export const toStoredStudents = (students) => (Array.isArray(students) ? students : []).map((s) => (
+  s && typeof s === 'object'
+    ? { student_id: s.roll_no || s.student_id, student_name: s.name || s.student_name, amount: s.amount === '' ? undefined : s.amount, pan_no: s.pan_no }
+    : { student_id: s }
+));
+
+export const toFormStudents = (students) => (students || []).map((s) => ({ ...s, name: s.student_name, roll_no: s.student_id }));
+
 const set = async (data, loggedInUser = null) => {
   try {
     let {
@@ -54,7 +63,7 @@ const set = async (data, loggedInUser = null) => {
       remarks,
       link,
       link,
-      students_supported: students,
+      students_supported: toStoredStudents(students),
       external_recipients,
       metadata: {
         created_by: userId,
@@ -88,7 +97,7 @@ const transformFinancialSupport = (activity) => ({
   remarks: activity.remarks,
   link: activity.link,
   // Return as 'students' to match tableConfig accessor
-  students: activity.students_supported || [],
+  students: toFormStudents(activity.students_supported),
   external_recipients: activity.external_recipients || [],
   metadata: activity.metadata || {}
 });
@@ -150,7 +159,7 @@ const update = async (support_id, data, loggedInUser = null) => {
       // The set function maps 'students' to 'students_supported'.
       // We should update 'students_supported' in Mongo.
       if (Array.isArray(sMembers)) {
-        updateFields.students_supported = sMembers.map(s => ({ student_id: s.student_id || s }));
+        updateFields.students_supported = toStoredStudents(sMembers);
       }
     }
 
