@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { facultyProfileService } from '../../services/faculty_profile.service.js';
 import { toast } from 'sonner';
-import AparShellHeader from '../../components/AparShellHeader.jsx';
+import PageHeader from '../../components/atelier/PageHeader.jsx';
 import FileUpload from '../../components/FileUpload.jsx';
-import { FiUser, FiMapPin, FiBriefcase, FiBookOpen, FiLink, FiCheckCircle, FiAlertCircle } from 'react-icons/fi';
+import { FiCheckCircle, FiAlertCircle } from 'react-icons/fi';
 import { Api } from '../../api/Api.js';
 
 const api = new Api();
@@ -58,9 +58,9 @@ export default function Profile() {
   const DEGREE_ORDER = { '10th': 1, 'Diploma': 2, '12th': 3, 'Graduation': 4, 'Post Graduation': 5, 'M.Phil': 6, 'Competitive Exams': 7, 'PhD': 8, 'Post Doc': 9, 'Others': 10 };
   const PRESENT_GRADE_OPTIONS = Array.from({ length: 11 }, (_, i) => 10 + i); // 10..20
 
-  const inputBase = 'w-full px-4 py-2.5 bg-gray-50/50 border border-gray-200/60 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-400 focus:bg-white transition-all duration-300 text-gray-800 placeholder-gray-400 shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]';
-  const labelBase = 'block text-sm font-semibold text-gray-700 mb-1.5 tracking-wide';
-  const errorText = 'mt-1.5 text-xs font-medium text-red-500 flex items-center gap-1';
+  const inputBase = 'w-full px-4 py-2.5';
+  const labelBase = 'mb-1.5 block text-sm font-medium';
+  const errorText = 'mt-1.5 text-sm font-medium text-status-bad flex items-center gap-1';
 
   const todayISO = useMemo(() => new Date().toISOString().substring(0,10), []);
   const maxDobISO = useMemo(() => {
@@ -584,10 +584,8 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <div className="apar-page-bg min-h-screen flex items-center justify-center relative overflow-hidden">
+      <div className="flex min-h-screen items-center justify-center">
         {/* Decorative Background Blur */}
-        <div className="absolute top-20 left-20 w-72 h-72 bg-indigo-500/20 rounded-full blur-[100px] pointer-events-none"></div>
-        <div className="absolute bottom-20 right-20 w-72 h-72 bg-purple-500/20 rounded-full blur-[100px] pointer-events-none"></div>
         <div className="bg-white/80 backdrop-blur-md px-6 py-4 rounded-2xl shadow-xl border border-white flex items-center gap-3">
           <div className="w-5 h-5 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></div>
           <span className="text-sm font-medium text-gray-700 tracking-wide">Loading profile...</span>
@@ -597,16 +595,10 @@ export default function Profile() {
   }
 
   return (
-    <div className="apar-page-bg min-h-screen py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Premium Decorative Background */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/10 rounded-full blur-[120px]"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-500/10 rounded-full blur-[120px]"></div>
-        <div className="absolute top-[40%] right-[10%] w-[20%] h-[20%] bg-emerald-500/5 rounded-full blur-[100px]"></div>
-      </div>
+    <div className="min-h-screen px-5 py-6 md:px-10">
       
       <div className="mx-auto max-w-5xl relative z-10">
-        <AparShellHeader
+        <PageHeader
           title="My Profile"
           subtitle="Update your personal and professional information"
           backTo="/apar/dashboard"
@@ -626,7 +618,7 @@ export default function Profile() {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
+                className="at-btn at-btn-primary"
               >
                 {saving ? 'Saving…' : 'Save Changes'}
               </button>
@@ -650,7 +642,7 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={() => setSaveError(null)}
-                  className="rounded-md bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-300"
+                  className="at-btn"
                 >
                   Close
                 </button>
@@ -672,13 +664,9 @@ export default function Profile() {
         )}
 
         <form onSubmit={handleSave} className="space-y-8">
-          <section className="bg-white/80 backdrop-blur-md rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 md:p-8 relative overflow-hidden group">
-            <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-indigo-500 to-purple-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div className="flex items-center gap-3 mb-6 border-b border-gray-100/50 pb-4">
-              <div className="p-2.5 bg-indigo-50 rounded-xl">
-                <FiUser className="w-5 h-5 text-indigo-600" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 tracking-tight">Basic Information</h2>
+          <section className="at-sheet p-5 sm:p-8">
+            <div className="flex items-center gap-3 mb-6 border-b border-ink/20 pb-4">
+              <h2>Basic Information</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
@@ -775,13 +763,9 @@ export default function Profile() {
             </div>
           </section>
 
-          <section className="bg-white/80 backdrop-blur-md rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 md:p-8 relative overflow-hidden group">
-            <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-emerald-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div className="flex items-center gap-3 mb-6 border-b border-gray-100/50 pb-4">
-              <div className="p-2.5 bg-emerald-50 rounded-xl">
-                <FiMapPin className="w-5 h-5 text-emerald-600" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 tracking-tight">Contact Information</h2>
+          <section className="at-sheet p-5 sm:p-8">
+            <div className="flex items-center gap-3 mb-6 border-b border-ink/20 pb-4">
+              <h2>Contact Information</h2>
             </div>
             {/* Contact Details */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
@@ -882,13 +866,9 @@ export default function Profile() {
             </div>
           </section>
 
-          <section className="bg-white/80 backdrop-blur-md rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 md:p-8 relative overflow-hidden group">
-            <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-blue-500 to-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div className="flex items-center gap-3 mb-6 border-b border-gray-100/50 pb-4">
-              <div className="p-2.5 bg-blue-50 rounded-xl">
-                <FiBriefcase className="w-5 h-5 text-blue-600" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 tracking-tight">Professional Information</h2>
+          <section className="at-sheet p-5 sm:p-8">
+            <div className="flex items-center gap-3 mb-6 border-b border-ink/20 pb-4">
+              <h2>Professional Information</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {[
@@ -961,7 +941,7 @@ export default function Profile() {
               <p className="text-xs text-gray-500 mb-2">At least one specialization is mandatory.</p>
               <div className="flex gap-2 mb-2">
                 <input className={inputBase} placeholder="Add specialization" value={newSpec} onChange={(e) => setNewSpec(sanitizeSpecialization(e.target.value))} />
-                <button type="button" className="rounded-md bg-emerald-600 text-white px-3 py-2 text-sm font-semibold hover:bg-emerald-700" onClick={() => {
+                <button type="button" className="at-btn at-btn-primary" onClick={() => {
                   const val = newSpec.trim();
                   if (!val) return;
                   setProfile(prev => {
@@ -993,17 +973,13 @@ export default function Profile() {
             </div>
           </section>
 
-          <section ref={eduSectionRef} className="bg-white/80 backdrop-blur-md rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 md:p-8 mb-8 relative overflow-hidden group">
-            <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-amber-500 to-orange-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-gray-100/50 pb-4">
+          <section ref={eduSectionRef} className="at-sheet p-5 sm:p-8 mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-ink/20 pb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-amber-50 rounded-xl">
-                  <FiBookOpen className="w-5 h-5 text-amber-600" />
-                </div>
-                <h2 className="text-xl font-bold text-gray-900 tracking-tight">Educational Qualifications</h2>
+                <h2>Educational Qualifications</h2>
               </div>
               {!showEduForm && (
-                <button type="button" onClick={handleAddQualification} className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white px-5 py-2 text-sm font-bold shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all">Add Qualification</button>
+                <button type="button" onClick={handleAddQualification} className="at-btn at-btn-primary">Add Qualification</button>
               )}
             </div>
             
@@ -1050,8 +1026,8 @@ export default function Profile() {
                             )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <button type="button" onClick={() => handleEditQualification(idx)} className="text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg mr-2 transition-colors">Edit</button>
-                            <button type="button" onClick={() => handleRemoveQualification(idx)} className="text-red-600 hover:text-red-800 bg-red-50 px-3 py-1.5 rounded-lg transition-colors">Remove</button>
+                            <button type="button" onClick={() => handleEditQualification(idx)} className="at-link mr-5">Edit</button>
+                            <button type="button" onClick={() => handleRemoveQualification(idx)} className="at-link text-status-bad decoration-status-bad/50">Remove</button>
                           </td>
                         </tr>
                       ))}
@@ -1069,8 +1045,7 @@ export default function Profile() {
 
             {/* Inline Add/Edit Form */}
             {showEduForm && (
-              <div className="border border-indigo-100/60 bg-gradient-to-br from-indigo-50/50 to-white/50 backdrop-blur-md p-6 rounded-2xl mb-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-1.5 h-full bg-indigo-500"></div>
+              <div className="border border-ink/60 p-6 rounded-2xl mb-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] relative overflow-hidden">
                 <h3 className="text-lg font-bold text-gray-900 mb-5">{editEduIndex >= 0 ? 'Edit Qualification' : 'Add Qualification'}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div key="degree">
@@ -1239,19 +1214,15 @@ export default function Profile() {
                 </div>
                 <div className="flex justify-end gap-3 mt-6 pt-5 border-t border-indigo-100/50">
                   <button type="button" onClick={() => setShowEduForm(false)} className="px-5 py-2.5 text-sm font-bold text-gray-700 bg-white border border-gray-200/80 rounded-xl hover:bg-gray-50 hover:shadow-sm transition-all">Cancel</button>
-                  <button type="button" onClick={handleSaveEduForm} className="px-5 py-2.5 text-sm font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 hover:shadow-md transition-all hover:-translate-y-0.5">Save to List</button>
+                  <button type="button" onClick={handleSaveEduForm} className="at-btn at-btn-primary">Save to List</button>
                 </div>
               </div>
             )}
           </section>
 
           <section className="bg-white/80 backdrop-blur-md rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 md:p-8 relative overflow-hidden group mb-8">
-            <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-pink-500 to-rose-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            <div className="flex items-center gap-3 mb-6 border-b border-gray-100/50 pb-4">
-              <div className="p-2.5 bg-pink-50 rounded-xl">
-                <FiLink className="w-5 h-5 text-pink-600" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 tracking-tight">Social & Professional Links</h2>
+            <div className="flex items-center gap-3 mb-6 border-b border-ink/20 pb-4">
+              <h2>Social & Professional Links</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {[
@@ -1282,7 +1253,7 @@ export default function Profile() {
                 <FiCheckCircle /> Save successful
               </span>
             )}
-            <button type="button" onClick={handleSave} disabled={saving} className="rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-8 py-3.5 text-base font-bold text-white shadow-lg shadow-indigo-200 transition-all hover:shadow-xl hover:-translate-y-0.5 active:scale-95 disabled:opacity-60 disabled:pointer-events-none flex items-center gap-2">
+            <button type="button" onClick={handleSave} disabled={saving} className="at-btn at-btn-primary">
               {saving ? (
                 <><FiAlertCircle className="animate-pulse" /> Saving...</>
               ) : 'Save Changes'}

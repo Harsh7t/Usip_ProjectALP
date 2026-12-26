@@ -135,6 +135,7 @@ export default function Login() {
             }}
           >
             {roleOptionsState.length === 0 && <option value="">No eligible IQAC role</option>}
+            {roleOptionsState.length > 0 && !selectedRole && <option value="" disabled>Choose your role</option>}
             {roleOptionsState.map((roleOption) => (
               <option key={roleOption} value={roleOption}>{roleOption}</option>
             ))}
@@ -157,13 +158,13 @@ export default function Login() {
         </LoginField>
 
         {(error || globalError) && (
-          <p className="login-error">{error || globalError}</p>
+          <p role="alert" className="border-l-2 border-status-bad pl-3 text-sm font-medium text-status-bad">{error || globalError}</p>
         )}
 
         <button
           type="submit"
           disabled={authStatus === 'loading' || roleOptionsState.length === 0}
-          className="login-submit bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 focus:ring-indigo-500"
+          className="at-btn at-btn-primary w-full"
         >
           {roleOptionsState.length === 0
             ? 'No allowed role'

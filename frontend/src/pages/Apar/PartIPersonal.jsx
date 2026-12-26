@@ -131,13 +131,8 @@ export default function PartIPersonal({ personal, onChange, readOnly, department
   };
 
   return (
-    <div className="p-2 space-y-6">
-      <h3 className="text-xl font-bold text-gray-800 mb-6 border-b border-gray-100 pb-4 flex items-center">
-          <span className="bg-indigo-100 text-indigo-700 p-2 rounded-lg mr-3">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-          </span>
-          PART I - PERSONAL DATA
-      </h3>
+    <div className="space-y-6 print:p-2">
+      <h3 className="mb-6 border-b border-ink/20 pb-4 print:text-xl print:font-bold print:uppercase">Part I - Personal Data</h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -372,7 +367,7 @@ export default function PartIPersonal({ personal, onChange, readOnly, department
                   <button
                     type="button"
                     onClick={handleAddRow}
-                    className="inline-flex items-center justify-center gap-2 md:self-end md:w-auto w-full px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-sm transition-colors font-medium h-[46px]"
+                    className="at-btn at-btn-primary md:self-end md:w-auto w-full h-[46px]"
                   >
                     <FiPlus className="h-4 w-4" />
                     Add

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { FiEye, FiEyeOff, FiRefreshCw, FiShield, FiUserPlus, FiUsers } from 'react-icons/fi';
+import { FiEye, FiEyeOff, FiRefreshCw } from 'react-icons/fi';
 import { toast } from 'sonner';
 import AccessDenied from '../components/AccessDenied.jsx';
 import { selectInitializeStatus, selectRole } from '../store/slices/authSlice.js';
@@ -330,11 +330,7 @@ export default function UserManagement() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
-            <FiShield className="h-4 w-4" />
-            IQAC Head controls
-          </div>
-          <h1 className="mt-4 text-3xl font-bold text-gray-900">User Management</h1>
+          <h1>User Management</h1>
           <p className="mt-2 max-w-2xl text-gray-500">
             Add new user accounts for faculty members and update the privileges, email, department, and password of existing users from one place.
           </p>
@@ -344,44 +340,28 @@ export default function UserManagement() {
           type="button"
           onClick={refreshData}
           disabled={saving}
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          className="at-btn"
         >
           <FiRefreshCw className={saving ? 'animate-spin' : ''} />
           Refresh
         </button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3 text-sm font-medium text-gray-500">
-            <FiUsers className="text-indigo-600" />
-            Active accounts
-          </div>
-          <div className="mt-3 text-3xl font-bold text-gray-900">{users.length}</div>
+      <dl className="grid grid-cols-2 border-y border-ink/20">
+        <div className="py-4">
+          <dt className="text-sm text-ink/75">Active accounts</dt>
+          <dd className="at-title text-headline">{users.length}</dd>
         </div>
-        {/* <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3 text-sm font-medium text-gray-500">
-            <FiUserPlus className="text-emerald-600" />
-            Manual creation
-          </div>
-          <div className="mt-3 text-3xl font-bold text-gray-900">On</div>
-        </div> */}
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3 text-sm font-medium text-gray-500">
-            <FiShield className="text-violet-600" />
-            Roles available
-          </div>
-          <div className="mt-3 text-3xl font-bold text-gray-900">{ROLE_OPTIONS.length}</div>
+        <div className="border-l border-ink/20 py-4 pl-6">
+          <dt className="text-sm text-ink/75">Roles available</dt>
+          <dd className="at-title text-headline">{ROLE_OPTIONS.length}</dd>
         </div>
-      </div>
+      </dl>
 
-      <div className="grid gap-8">
+      <div className="grid grid-cols-1 gap-8">
         <form onSubmit={handleCreate} className="form-card">
           <div className="form-card-body">
           <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-indigo-50 p-3 text-indigo-600">
-              <FiUserPlus className="h-5 w-5" />
-            </div>
             <div>
               <h2 className="text-xl font-semibold text-gray-900">Add new user</h2>
               <p className="text-sm text-gray-500">Create a new account directly, then assign the appropriate role and privileges.</p>
@@ -532,8 +512,7 @@ export default function UserManagement() {
           </div>
           </div>
           <div className="form-card-footer -mx-6 -mb-6 sm:-mx-8 sm:-mb-8">
-            <button type="submit" disabled={saving} className="form-btn-primary w-full justify-center sm:w-auto">
-              <FiUserPlus />
+            <button type="submit" disabled={saving} className="at-btn at-btn-primary w-full sm:w-auto">
               Create user
             </button>
           </div>
@@ -612,7 +591,7 @@ export default function UserManagement() {
                         <select
                           value={draft.aparRole}
                           onChange={(event) => handleDraftChange(user.id, 'aparRole', event.target.value)}
-                          className="w-full min-w-[150px] rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                          className="w-full min-w-[150px] rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 focus:border-indigo-400 focus:bg-white focus:outline-none"
                         >
                           {APAR_ROLE_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>{option.label}</option>
@@ -654,7 +633,7 @@ export default function UserManagement() {
                             type="button"
                             onClick={() => handleSaveUser(user)}
                             disabled={saving}
-                            className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="at-btn"
                           >
                             Save
                           </button>
@@ -663,7 +642,7 @@ export default function UserManagement() {
                               type="button"
                               onClick={() => handleDeleteUser(user)}
                               disabled={saving}
-                              className="rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="at-btn at-btn-danger"
                             >
                               Delete
                             </button>

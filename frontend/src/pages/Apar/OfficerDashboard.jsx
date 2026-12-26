@@ -4,14 +4,14 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { AparFormGradedService } from '../../services/apar_form_graded.services.js';
 import { aparInitializeSession } from '../../store/slices/aparAuthSlice.js';
-import { FiAlertCircle, FiClock, FiFileText, FiArchive, FiPlus, FiCamera, FiLoader, FiTrash2, FiMail, FiHash, FiBriefcase } from 'react-icons/fi';
 import NotificationBell from '../../components/NotificationBell.jsx';
 import { useSocket } from '../../context/SocketContext.jsx';
 import { Api } from '../../api/Api.js';
 import { toast } from 'sonner';
 
 import AparTimeline from '../../components/AparTimeline.jsx';
-import AparShellHeader from '../../components/AparShellHeader.jsx';
+import PageHeader from '../../components/atelier/PageHeader.jsx';
+import StatusTag from '../../components/atelier/StatusTag.jsx';
 import { getCurrentAcademicYear, getLastAcademicYears } from '../../utils/academicYears.js';
 
 export default function OfficerDashboard() {
@@ -214,310 +214,217 @@ export default function OfficerDashboard() {
         f => normalizeAY(f.ay) === normalizeAY(currentAY)
     );
 
-    const getStatusColor = (s) => {
-        if (!s) return 'bg-gray-100 text-gray-800';
-        switch (s.toLowerCase()) {
-            case 'submit':
-            case 'submitted': return 'bg-blue-100 text-blue-800';
-            case 'verified':
-            case 'forwarded by reporting officer': return 'bg-purple-100 text-purple-800';
-            case 'reviewed':
-            case 'forwarded by reviewing officer': return 'bg-green-100 text-green-800';
-            case 'query raised':
-            case 'query raised by reporting officer':
-            case 'query raised by reviewing officer': return 'bg-yellow-100 text-yellow-800';
-            case 'not filled': return 'bg-red-100 text-red-800';
-            default: return 'bg-gray-100 text-gray-800';
-        }
-    };
-
     if (loading) {
         return (
-            <div className="apar-page-bg flex min-h-screen items-center justify-center">
-                <div className="flex items-center gap-3 rounded-xl bg-white px-6 py-4 shadow-sm">
-                    <FiLoader className="h-5 w-5 animate-spin text-emerald-600" />
-                    <span className="text-sm font-medium text-gray-600">Loading dashboard…</span>
-                </div>
+            <div className="flex min-h-screen items-center justify-center">
+                <p role="status" className="text-ink/75">Loading dashboard…</p>
             </div>
         );
     }
 
+    const status = currentYearForm?.status || 'Draft';
+    const isLocked = status === 'Submitted' || status.includes('Forwarded') || status.includes('Accepted');
+    const officerQuery = !currentYearForm ? '' :
+        status === 'Query Raised by Reporting officer' ? (currentYearForm.reporting_query || currentYearForm.query_comment) :
+            status === 'Query Raised by Reviewing officer' ? (currentYearForm.reviewing_query || currentYearForm.query_comment) :
+                currentYearForm.query_comment;
+
     return (
-        <div className="apar-page-bg min-h-screen py-10 px-4 sm:px-6 lg:px-8">
+        <div className="min-h-screen px-5 py-6 md:px-10">
             <div className="mx-auto max-w-5xl">
-                <AparShellHeader
+                <PageHeader
                     title="Officer Dashboard"
-                    subtitle="Manage your Annual Performance Appraisal forms"
+                    subtitle="Fill in, submit and follow your annual performance appraisal."
                     backTo="/"
                     actions={
                         <>
-                        <button
-                            type="button"
-                            onClick={() => navigate('/apar/iqac-approvals')}
-                            className="rounded-xl border border-gray-200 bg-white/80 backdrop-blur-sm px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition-all duration-200 hover:bg-gray-50 hover:scale-[1.02] active:scale-95"
-                        >
-                            IQAC Approvals
-                        </button>
-                         <button
-                            type="button"
-                            onClick={() => navigate('/apar/profile')}
-                            className="rounded-xl border border-gray-200 bg-white/80 backdrop-blur-sm px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition-all duration-200 hover:bg-gray-50 hover:scale-[1.02] active:scale-95"
-                        >
-                            Profile
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleLogout}
-                            disabled={logoutLoading}
-                            className="rounded-xl border border-red-200 bg-white/80 backdrop-blur-sm px-4 py-2 text-sm font-semibold text-red-600 shadow-sm transition-all duration-200 hover:bg-red-50 hover:scale-[1.02] active:scale-95 disabled:opacity-60"
-                        >
-                            {logoutLoading ? 'Signing out…' : 'Sign Out'}
-                        </button>
+                            <button type="button" onClick={() => navigate('/apar/iqac-approvals')} className="at-btn">
+                                IQAC Approvals
+                            </button>
+                            <button type="button" onClick={() => navigate('/apar/profile')} className="at-btn">
+                                Profile
+                            </button>
+                            <button type="button" onClick={handleLogout} disabled={logoutLoading} className="at-btn">
+                                {logoutLoading ? 'Signing out…' : 'Sign Out'}
+                            </button>
                         </>
                     }
                 />
 
                 {notice && (
-                    <p role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+                    <p role="status" className="mb-8 border-l-2 border-status-warn pl-4 font-medium text-status-warn">
                         {notice}
                     </p>
                 )}
 
-                {/* Faculty Profile Image & Info */}
                 {user?.name && (
-                    <div className="relative overflow-hidden flex flex-col sm:flex-row items-center justify-center gap-6 mb-10 bg-white/80 backdrop-blur-md p-8 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100/50">
-                        {/* Decorative Background Blur */}
-                        <div className="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
-                        <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-                        <div className="relative group">
-                            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-2xl blur opacity-20 group-hover:opacity-40 transition-opacity duration-500"></div>
+                    <section className="mb-10 flex items-start gap-5 sm:items-center sm:gap-7">
+                        <div className="shrink-0">
                             <img
                                 src={avatarSrc}
                                 alt={user.name}
-                                className="relative h-32 w-32 rounded-2xl object-cover object-top shadow-lg border-2 border-white transition-transform duration-500 group-hover:scale-105"
+                                className="h-28 w-24 border border-ink/20 bg-sheet object-cover object-top"
                                 onError={(e) => {
-                                    try {
-                                        if (user?.avatar) {
-                                            e.target.onerror = null;
-                                            e.target.src = computedExternalImage(user?.name);
-                                            return;
-                                        }
-                                    } catch (ex) {}
                                     e.target.onerror = null;
+                                    if (user?.avatar) {
+                                        e.target.src = computedExternalImage(user?.name);
+                                        return;
+                                    }
                                     e.target.style.display = 'none';
                                 }}
                             />
-
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                className="absolute -bottom-2 -right-2 bg-white/90 backdrop-blur text-indigo-600 p-2.5 rounded-xl shadow-lg border border-indigo-50 hover:bg-indigo-50 transition-all hover:scale-110 active:scale-95 z-10"
-                                title="Change photo"
+                                disabled={avatarUploading}
+                                className="at-link mt-2 text-label"
                             >
-                                {avatarUploading ? <FiLoader className="animate-spin" /> : <FiCamera />}
+                                {avatarUploading ? 'Uploading…' : 'Change photo'}
                             </button>
-
                             <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarSelected} className="hidden" />
                         </div>
-                        <div className="text-center relative z-10 flex-1">
-                            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">{user.name}</h2>
-                            {user.designation && (
-                                <p className="text-lg text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600 font-bold mt-1.5">{user.designation}</p>
-                            )}
-                            
-                            <div className="mt-5 flex flex-wrap justify-center gap-3">
-                                {user.department && (
-                                    <div className="flex items-center gap-1.5 bg-white/60 backdrop-blur-sm px-4 py-2 rounded-xl border border-gray-200/60 text-sm font-semibold text-gray-700 shadow-[0_2px_10px_rgb(0,0,0,0.02)] transition-all hover:bg-white hover:shadow-md hover:-translate-y-0.5">
-                                        <FiBriefcase className="text-indigo-500 h-4 w-4" />
-                                        {user.department}
+                        <div className="min-w-0">
+                            <h2 className="at-title text-chapter">{user.name}</h2>
+                            {user.designation && <p className="mt-1">{user.designation}</p>}
+                            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
+                                {[
+                                    ['Department', user.department],
+                                    ['ID', user.user_id],
+                                    ['Email', user.email],
+                                ].filter(([, value]) => value).map(([label, value]) => (
+                                    <div key={label} className="flex gap-2">
+                                        <dt className="text-ink/70">{label}</dt>
+                                        <dd className="break-all">{value}</dd>
                                     </div>
-                                )}
-                                {user.user_id && (
-                                    <div className="flex items-center gap-1.5 bg-white/60 backdrop-blur-sm px-4 py-2 rounded-xl border border-gray-200/60 text-sm font-semibold text-gray-700 shadow-[0_2px_10px_rgb(0,0,0,0.02)] transition-all hover:bg-white hover:shadow-md hover:-translate-y-0.5">
-                                        <FiHash className="text-indigo-500 h-4 w-4" />
-                                        ID: {user.user_id}
-                                    </div>
-                                )}
-                                {user.email && (
-                                    <div className="flex items-center gap-1.5 bg-white/60 backdrop-blur-sm px-4 py-2 rounded-xl border border-gray-200/60 text-sm font-semibold text-gray-700 shadow-[0_2px_10px_rgb(0,0,0,0.02)] transition-all hover:bg-white hover:shadow-md hover:-translate-y-0.5">
-                                        <FiMail className="text-indigo-500 h-4 w-4" />
-                                        {user.email}
-                                    </div>
-                                )}
-                            </div>
+                                ))}
+                            </dl>
                         </div>
-                    </div>
+                    </section>
                 )}
 
-                {/* Selected Year Section */}
-                <div className="mb-10 overflow-hidden rounded-2xl border border-gray-200/60 bg-white/80 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-                    <div className="flex flex-col items-center justify-between gap-4 border-b border-gray-100 bg-gray-50/50 px-6 py-5 sm:flex-row">
-                        <h2 className="text-lg font-bold flex items-center text-gray-800">
-                            <FiClock className="mr-2 text-indigo-600" /> APAR Status
-                        </h2>
-                        {/* 3. Added Dropdown Selector */}
-                        <div className="relative">
+                <section className="at-sheet mb-12">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/20 px-5 py-4 sm:px-8">
+                        <h2 className="at-title text-chapter">APAR for {currentAY}</h2>
+                        <label className="flex items-center gap-3 text-sm">
+                            <span className="text-ink/70">Academic year</span>
                             <select
                                 value={currentAY}
                                 onChange={(e) => setCurrentAY(e.target.value)}
-                                className="appearance-none bg-white text-gray-800 font-bold py-2.5 pl-4 pr-10 rounded-xl border border-gray-200 shadow-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none cursor-pointer transition-all hover:border-gray-300 hover:shadow-md"
+                                className="cursor-pointer py-2.5 pl-4 font-medium"
                             >
                                 {availableYears.map(year => (
-                                    <option key={year} value={year}>{year} Academic Year</option>
+                                    <option key={year} value={year}>{year}</option>
                                 ))}
                             </select>
-                            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
-                                <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
-                            </div>
-                        </div>
+                        </label>
                     </div>
-                    <div className="p-8 text-center">
+
+                    <div className="px-5 py-7 sm:px-8">
                         {currentYearForm ? (
-                            <div className="flex flex-col items-center">
-                                <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 text-2xl ${currentYearForm.status?.includes('Query') ? 'bg-yellow-100 text-yellow-600' :
-                                    currentYearForm.status === 'Submitted' ? 'bg-blue-100 text-blue-600' :
-                                        currentYearForm.status === 'Verified' || currentYearForm.status?.includes('Forwarded') ? 'bg-green-100 text-green-600' :
-                                            'bg-gray-100 text-gray-600'
-                                    }`}>
-                                    {currentYearForm.status?.includes('Query') ? <FiAlertCircle /> : <FiFileText />}
-                                </div>
-                                <h3 className="text-xl font-bold text-gray-800 mb-2">
-                                    Status: {currentYearForm.status || 'Draft'}
-                                </h3>
-                                {(currentYearForm.status && currentYearForm.status !== 'Draft') && (
-                                    <div className="text-sm text-gray-600 mb-4 font-medium flex flex-col items-center gap-1">
-                                        {currentYearForm.reporting_officer_name && <div>Reporting Officer: <span className="text-gray-800">{currentYearForm.reporting_officer_name}</span></div>}
-                                        {currentYearForm.reviewing_officer_name && <div>Reviewing Officer: <span className="text-gray-800">{currentYearForm.reviewing_officer_name}</span></div>}
+                            <>
+                                <StatusTag status={status} className="text-xl" />
+                                <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-2 text-sm">
+                                    {[
+                                        ['Last updated', new Date(currentYearForm.updatedAt).toLocaleDateString()],
+                                        ...(status !== 'Draft' ? [
+                                            ['Reporting officer', currentYearForm.reporting_officer_name],
+                                            ['Reviewing officer', currentYearForm.reviewing_officer_name],
+                                        ] : []),
+                                    ].filter(([, value]) => value).map(([label, value]) => (
+                                        <div key={label}>
+                                            <dt className="text-ink/70">{label}</dt>
+                                            <dd className="font-medium">{value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+
+                                {status.includes('Query') && officerQuery && (
+                                    <div className="mt-5 max-w-[70ch] border-l-2 border-status-warn pl-4">
+                                        <p className="text-sm font-medium text-status-warn">Comments from the officer</p>
+                                        <p className="mt-1">{officerQuery}</p>
                                     </div>
                                 )}
-                                {(currentYearForm.status?.includes('Query') && (currentYearForm.reporting_query || currentYearForm.reviewing_query || currentYearForm.query_comment)) && (
-                                    <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3 mb-4 max-w-lg">
-                                        <p className="text-sm text-yellow-800 font-medium">Comments from Officer:</p>
-                                        <p className="text-sm text-gray-700 mt-1 italic">
-                                            "{currentYearForm.status === 'Query Raised by Reporting officer' ? (currentYearForm.reporting_query || currentYearForm.query_comment) :
-                                                currentYearForm.status === 'Query Raised by Reviewing officer' ? (currentYearForm.reviewing_query || currentYearForm.query_comment) :
-                                                    currentYearForm.query_comment}"
-                                        </p>
-                                    </div>
-                                )}
-                                <p className="text-gray-500 mb-6">
-                                    Last updated: {new Date(currentYearForm.updatedAt).toLocaleDateString()}
-                                </p>
-                                <div className="flex flex-wrap justify-center gap-4">
-                                    <button
-                                        onClick={() => handleStartOrEdit(currentAY)}
-                                        className="bg-indigo-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-[0_4px_14px_0_rgb(79,70,229,0.39)] hover:shadow-[0_6px_20px_rgba(79,70,229,0.23)] hover:-translate-y-0.5"
-                                    >
-                                        {currentYearForm.status === 'Submitted' || currentYearForm.status?.includes('Forwarded') || currentYearForm.status?.includes('Accepted') ? 'View APAR Form' : 'Continue Editing'}
+
+                                <div className="mt-7 flex flex-wrap gap-3">
+                                    <button type="button" onClick={() => handleStartOrEdit(currentAY)} className="at-btn at-btn-primary">
+                                        {isLocked ? 'View APAR Form' : 'Continue Editing'}
                                     </button>
-                                    <button
-                                        onClick={() => setShowStatusModal(true)}
-                                        className="bg-white border border-gray-200 text-gray-700 px-6 py-2.5 rounded-xl font-bold hover:bg-gray-50 transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5"
-                                    >
+                                    <button type="button" onClick={() => setShowStatusModal(true)} className="at-btn">
                                         Track Journey
                                     </button>
                                     {canDeleteForm(currentYearForm) && (
                                         <button
                                             type="button"
                                             onClick={() => requestDeleteForm(currentYearForm, currentAY)}
-                                            className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-6 py-2.5 font-bold text-red-600 shadow-sm transition-all hover:bg-red-50 hover:shadow-md hover:-translate-y-0.5"
+                                            className="at-btn at-btn-danger sm:ml-auto"
                                         >
-                                            <FiTrash2 className="h-4 w-4" />
                                             Delete Draft
                                         </button>
                                     )}
                                 </div>
-                            </div>
+                            </>
                         ) : (
-                            <div className="flex flex-col items-center py-4">
-                                <div className="w-16 h-16 rounded-full bg-indigo-50 text-indigo-400 flex items-center justify-center mb-4 text-2xl border-2 border-dashed border-indigo-200">
-                                    <FiPlus />
-                                </div>
-                                <h3 className="text-xl font-bold text-gray-800 mb-2">No APAR Filed Yet</h3>
-                                <p className="text-gray-500 mb-6 max-w-md">
-                                    You haven't started your Annual Performance Appraisal Report for the academic year {currentAY}.
+                            <>
+                                <p className="text-xl font-medium">Not started yet</p>
+                                <p className="mt-2 max-w-[60ch] text-ink/80">
+                                    You haven&rsquo;t started your appraisal report for {currentAY}. You can save it as a draft and come back to it.
                                 </p>
-                                <button
-                                    onClick={() => handleStartOrEdit(currentAY)}
-                                    className="bg-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-[0_4px_14px_0_rgb(79,70,229,0.39)] hover:shadow-[0_6px_20px_rgba(79,70,229,0.23)] hover:-translate-y-0.5 flex items-center"
-                                >
-                                    <FiPlus className="mr-2 h-5 w-5" />
+                                <button type="button" onClick={() => handleStartOrEdit(currentAY)} className="at-btn at-btn-primary mt-6">
                                     Start New APAR
                                 </button>
-                            </div>
+                            </>
                         )}
                     </div>
-                </div>
+                </section>
 
-                {/* Archive Section */}
-                <div className="overflow-hidden rounded-2xl border border-gray-200/60 bg-white/80 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-                    <div className="flex items-center border-b border-gray-100 bg-gray-50/50 px-6 py-5">
-                        <FiArchive className="mr-2.5 text-indigo-600 h-5 w-5" />
-                        <h2 className="text-lg font-bold text-gray-800">APAR Archive</h2>
-                        <span className="ml-3 px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-semibold">Last 5 Years</span>
-                    </div>
-
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                <section className="mb-12">
+                    <h2 className="at-title text-chapter">Last five years</h2>
+                    <div className="mt-3 overflow-x-auto">
+                        <table className="at-table min-w-[36rem]">
                             <thead>
-                                <tr className="bg-gray-50/80 border-b border-gray-100 text-sm text-gray-500 font-semibold uppercase tracking-wider">
-                                    <th className="px-6 py-4">Academic Year</th>
-                                    <th className="px-6 py-4">Status</th>
-                                    <th className="px-6 py-4">Last Updated</th>
-                                    <th className="px-6 py-4 text-right">Action</th>
+                                <tr>
+                                    <th scope="col">Academic year</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Last updated</th>
+                                    <th scope="col" className="text-right">Action</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100">
+                            <tbody>
                                 {archiveYears.map((year) => {
                                     const form = history.find(f => normalizeAY(f.ay) === normalizeAY(year));
                                     return (
-                                        <tr key={year} className="hover:bg-indigo-50/30 transition-colors duration-150">
-                                            <td className="px-6 py-4 whitespace-nowrap font-bold text-gray-900">{year}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex flex-col gap-2">
-                                                    <span className={`w-max px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full border ${
-                                                        !form ? 'bg-gray-50 text-gray-600 border-gray-200' :
-                                                        form.status === 'Submitted' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                                                        form.status?.includes('Forwarded') || form.status === 'Verified' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                                                        form.status?.includes('Query') ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                                        'bg-gray-50 text-gray-700 border-gray-200'
-                                                    }`}>
-                                                        {form ? (form.status || 'Draft') : 'Not Filled'}
-                                                    </span>
-                                                    {form && form.status && form.status !== 'Draft' && (
-                                                        <div className="text-xs text-gray-500 font-medium">
-                                                            {form.reporting_officer_name && <div>Reporting: <span className="text-gray-700">{form.reporting_officer_name}</span></div>}
-                                                            {form.reviewing_officer_name && <div className="mt-0.5">Reviewing: <span className="text-gray-700">{form.reviewing_officer_name}</span></div>}
-                                                        </div>
-                                                    )}
-                                                </div>
+                                        <tr key={year}>
+                                            <td className="whitespace-nowrap font-medium tabular-nums">{year}</td>
+                                            <td>
+                                                <StatusTag status={form ? (form.status || 'Draft') : 'Not Filled'} />
+                                                {form && form.status && form.status !== 'Draft' && (
+                                                    <div className="mt-1 text-label text-ink/70">
+                                                        {form.reporting_officer_name && <div>Reporting officer: {form.reporting_officer_name}</div>}
+                                                        {form.reviewing_officer_name && <div>Reviewing officer: {form.reviewing_officer_name}</div>}
+                                                    </div>
+                                                )}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-500">
-                                                {form ? new Date(form.updatedAt).toLocaleDateString() : '-'}
+                                            <td className="whitespace-nowrap tabular-nums text-ink/80">
+                                                {form ? new Date(form.updatedAt).toLocaleDateString() : '–'}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-bold">
+                                            <td className="whitespace-nowrap text-right">
                                                 {form ? (
-                                                    <div className="flex justify-end gap-4">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleStartOrEdit(year)}
-                                                            className="text-indigo-600 hover:text-indigo-900 transition-colors"
-                                                        >
+                                                    <div className="flex justify-end gap-5">
+                                                        <button type="button" onClick={() => handleStartOrEdit(year)} className="at-link">
                                                             View
                                                         </button>
                                                         {canDeleteForm(form) && (
                                                             <button
                                                                 type="button"
                                                                 onClick={() => requestDeleteForm(form, year)}
-                                                                className="text-red-500 hover:text-red-700 transition-colors"
+                                                                className="at-link text-status-bad decoration-status-bad/50"
                                                             >
                                                                 Delete
                                                             </button>
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <span className="text-gray-300 cursor-not-allowed">No Record</span>
+                                                    <span className="text-ink/70">No record</span>
                                                 )}
                                             </td>
                                         </tr>
@@ -526,84 +433,35 @@ export default function OfficerDashboard() {
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </section>
 
-                {/* History Modal */}
                 {showStatusModal && currentYearForm && (
-                    <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-md overflow-y-auto h-full w-full flex items-center justify-center z-50 transition-all duration-300">
-                        <div className="relative bg-white/90 backdrop-blur-2xl rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.2)] max-w-lg w-full m-4 overflow-hidden transform transition-all h-[550px] flex flex-col border border-white/60">
-                            {/* Premium Header */}
-                            <div className="bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-600 px-8 py-6 flex items-center justify-between shrink-0 shadow-md relative overflow-hidden">
-                                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay pointer-events-none"></div>
-                                <div className="relative z-10 flex items-center gap-3">
-                                    <div className="p-2 bg-white/20 rounded-xl backdrop-blur-sm shadow-inner">
-                                        <FiClock className="w-6 h-6 text-white" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-xl font-bold text-white tracking-wide">Application Journey</h3>
-                                        <p className="text-indigo-100 text-xs mt-0.5 font-medium">Timeline of your APAR progress</p>
-                                    </div>
-                                </div>
-                                <button onClick={() => setShowStatusModal(false)} className="relative z-10 text-white/70 hover:text-white transition-all p-2 hover:bg-white/20 rounded-xl hover:rotate-90 duration-300">
-                                    <span className="text-2xl leading-none">&times;</span>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
+                        <div role="dialog" aria-modal="true" aria-labelledby="journey-title" className="flex max-h-[85vh] w-full max-w-lg flex-col border border-ink bg-sheet">
+                            <div className="flex items-start justify-between gap-6 border-b border-ink/20 px-6 py-5">
+                                <h3 id="journey-title" className="at-title text-chapter">APAR journey, {currentAY}</h3>
+                                <button type="button" onClick={() => setShowStatusModal(false)} className="at-link text-sm">
+                                    Close
                                 </button>
                             </div>
-
-                            {/* Body */}
-                            <div className="p-8 overflow-y-auto flex-1 bg-gradient-to-b from-gray-50/50 to-white">
+                            <div className="overflow-y-auto px-6 py-6">
                                 {!currentYearForm.history || currentYearForm.history.length === 0 ? (
-                                    <div className="flex flex-col items-center justify-center h-full text-gray-500 opacity-80">
-                                        <FiClock className="w-12 h-12 mb-4 text-gray-300" />
-                                        <p className="font-medium text-lg">No history available</p>
-                                        <p className="text-sm">Tracking will start once actions are taken.</p>
-                                    </div>
+                                    <p className="text-ink/80">Nothing to show yet. Each step appears here once the form is submitted.</p>
                                 ) : (
-                                    <div className="flow-root mt-2">
-                                        <ul role="list" className="-mb-8">
-                                            {currentYearForm.history.slice().reverse().map((event, eventIdx) => (
-                                                <li key={eventIdx}>
-                                                    <div className="relative pb-10">
-                                                        {eventIdx !== currentYearForm.history.length - 1 ? (
-                                                            <span className="absolute top-5 left-5 -ml-px h-full w-0.5 bg-gradient-to-b from-indigo-200 to-transparent" aria-hidden="true"></span>
-                                                        ) : null}
-                                                        <div className="relative flex space-x-4 items-start group">
-                                                            <div className="relative z-10">
-                                                                <span className={`h-10 w-10 rounded-2xl flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-all duration-300 ${
-                                                                    event.action?.includes('Query') 
-                                                                        ? 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-orange-200/50 ring-4 ring-orange-50' 
-                                                                        : event.action === 'Submitted' || event.action?.includes('Forwarded')
-                                                                            ? 'bg-gradient-to-br from-blue-400 to-indigo-500 shadow-blue-200/50 ring-4 ring-blue-50' 
-                                                                            : 'bg-gradient-to-br from-emerald-400 to-teal-500 shadow-emerald-200/50 ring-4 ring-emerald-50'
-                                                                    }`}>
-                                                                    {event.action?.includes('Query') ? <FiAlertCircle className="text-white h-5 w-5" /> : <FiClock className="text-white h-5 w-5" />}
-                                                                </span>
-                                                            </div>
-                                                            <div className="min-w-0 flex-1 pt-0.5 flex flex-col sm:flex-row sm:justify-between sm:space-x-4">
-                                                                <div className="flex-1">
-                                                                    <p className="text-sm font-bold text-gray-800">
-                                                                        {event.action}
-                                                                    </p>
-                                                                    <p className="text-xs font-medium text-gray-500 mt-0.5">
-                                                                        by <span className="text-indigo-600">{event.by}</span>
-                                                                    </p>
-                                                                    {event.comment && (
-                                                                        <div className="mt-2 text-sm text-gray-600 italic bg-white border border-gray-100 p-3 rounded-xl shadow-[0_2px_10px_rgb(0,0,0,0.02)] relative">
-                                                                            <div className="absolute -left-1.5 top-3 w-3 h-3 bg-white border-l border-t border-gray-100 transform -rotate-45"></div>
-                                                                            "{event.comment}"
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                                <div className="text-left sm:text-right text-xs whitespace-nowrap text-gray-400 mt-2 sm:mt-0 font-medium bg-gray-50 px-2.5 py-1 rounded-lg h-fit border border-gray-100 group-hover:bg-indigo-50 group-hover:text-indigo-600 group-hover:border-indigo-100 transition-colors">
-                                                                    <time dateTime={event.date} className="block">{new Date(event.date).toLocaleDateString()}</time>
-                                                                    <div className="text-[10px] uppercase mt-0.5">{new Date(event.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
+                                    <ol>
+                                        {currentYearForm.history.slice().reverse().map((event, eventIdx) => (
+                                            <li key={eventIdx} className="border-b border-ink/15 py-4 first:pt-0 last:border-b-0 last:pb-0">
+                                                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                                                    <StatusTag status={event.action} />
+                                                    <time dateTime={event.date} className="text-label tabular-nums text-ink/70">
+                                                        {new Date(event.date).toLocaleDateString()}, {new Date(event.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                    </time>
+                                                </div>
+                                                <p className="mt-1 text-sm text-ink/80">by {event.by}</p>
+                                                {event.comment && <p className="mt-2 border-l-2 border-ink/30 pl-3 text-sm">{event.comment}</p>}
+                                            </li>
+                                        ))}
+                                    </ol>
                                 )}
                             </div>
                         </div>
@@ -611,41 +469,23 @@ export default function OfficerDashboard() {
                 )}
 
                 {deleteTarget && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 p-4 backdrop-blur-sm transition-opacity duration-300">
-                        <div className="w-full max-w-md rounded-2xl border border-red-100 bg-white/95 backdrop-blur-xl p-8 shadow-[0_20px_50px_rgba(220,38,38,0.15)] transform transition-all duration-300">
-                            <div className="mb-6 flex items-start gap-4">
-                                <div className="rounded-2xl bg-red-50 p-3 text-red-600 border border-red-100 shadow-inner">
-                                    <FiTrash2 className="h-6 w-6" />
-                                </div>
-                                <div>
-                                    <h3 className="text-xl font-bold text-gray-900">Delete APAR Form</h3>
-                                    <p className="mt-2 text-sm text-gray-600 leading-relaxed">
-                                        This will permanently delete the <span className="font-bold text-gray-900">{deleteTarget.ay}</span> APAR draft and all saved entries in it. This action cannot be undone.
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-gray-100">
-                                <button
-                                    type="button"
-                                    onClick={() => setDeleteTarget(null)}
-                                    disabled={deleteLoading}
-                                    className="rounded-xl bg-white border border-gray-200 px-5 py-2.5 text-sm font-bold text-gray-700 transition hover:bg-gray-50 shadow-sm disabled:opacity-60"
-                                >
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
+                        <div role="dialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-md border border-ink bg-sheet p-7">
+                            <h3 id="delete-title" className="at-title text-chapter">Delete this draft?</h3>
+                            <p className="mt-3 text-ink/80">
+                                This permanently deletes the <span className="font-medium text-ink">{deleteTarget.ay}</span> APAR draft and everything saved in it. It can&rsquo;t be undone.
+                            </p>
+                            <div className="mt-7 flex flex-wrap justify-end gap-3">
+                                <button type="button" onClick={() => setDeleteTarget(null)} disabled={deleteLoading} className="at-btn">
                                     Cancel
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={confirmDeleteForm}
-                                    disabled={deleteLoading}
-                                    className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-red-700 disabled:opacity-60 hover:shadow-lg hover:-translate-y-0.5"
-                                >
-                                    {deleteLoading ? 'Deleting...' : 'Delete Permanently'}
+                                <button type="button" onClick={confirmDeleteForm} disabled={deleteLoading} className="at-btn at-btn-danger-solid">
+                                    {deleteLoading ? 'Deleting…' : 'Delete Permanently'}
                                 </button>
                             </div>
                         </div>
                     </div>
                 )}
-
             </div>
         </div>
     );

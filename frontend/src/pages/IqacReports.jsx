@@ -4,8 +4,8 @@ import { resources } from '../config/tableConfig';
 import { useIqacFilter } from '../context/IqacFilterContext.jsx';
 import { filterRecordsByScope } from '../utils/iqacScopeFilter.js';
 import { getLastAcademicYears } from '../utils/academicYears.js';
-import { FiDownload, FiFileText, FiCalendar, FiClock, FiBriefcase } from 'react-icons/fi';
-import { toast } from 'react-toastify';
+import { FiDownload } from 'react-icons/fi';
+import { toast } from 'sonner';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
@@ -382,51 +382,37 @@ const formatIqacValue = (value) => {
   };
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="mx-auto max-w-5xl">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-          <FiFileText className="text-indigo-600" />
-          IQAC Reports
-        </h1>
-        <p className="text-gray-500 mt-2">Generate official combined reports for all IQAC activities.</p>
+        <h1>IQAC Reports</h1>
+        <p className="mt-2 text-ink/80">Download one combined report of all IQAC activities.</p>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-8">
+      <div className="at-sheet">
         <div className="p-6 md:p-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             
             {/* Report Type Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-4">Report Type</label>
-              <div className="flex gap-4">
-                <button
-                  onClick={() => setReportType('annually')}
-                  className={`flex-1 flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all ${
-                    reportType === 'annually'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                      : 'border-gray-200 hover:border-indigo-200 text-gray-600'
-                  }`}
-                >
-                  <FiCalendar className="w-6 h-6 mb-2" />
-                  <span className="font-semibold">Annually</span>
-                </button>
-                <button
-                  onClick={() => setReportType('monthly')}
-                  className={`flex-1 flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all ${
-                    reportType === 'monthly'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                      : 'border-gray-200 hover:border-indigo-200 text-gray-600'
-                  }`}
-                >
-                  <FiClock className="w-6 h-6 mb-2" />
-                  <span className="font-semibold">Monthly</span>
-                </button>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Report Type</label>
+              <div className="flex">
+                {[['annually', 'Annually'], ['monthly', 'Monthly']].map(([type, label]) => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => setReportType(type)}
+                    aria-pressed={reportType === type}
+                    className={`-ml-px h-12 flex-1 cursor-pointer border border-ink font-medium transition-colors duration-200 first:ml-0 ${reportType === type ? 'bg-ink text-sheet' : 'hover:bg-ink/6'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
 
             {/* Period Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Select {reportType === 'annually' ? 'Academic Year' : 'Month & Year'}
               </label>
               
@@ -434,7 +420,7 @@ const formatIqacValue = (value) => {
                 <select
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-full h-14 rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-50 text-lg px-4"
+                  className="h-12 w-full px-4"
                 >
                   {academicYears.map(ay => (
                     <option key={ay} value={ay}>{ay}</option>
@@ -448,21 +434,21 @@ const formatIqacValue = (value) => {
                     setMonthYearDisplay(e.target.value);
                     setMonthYear(toStoredMonthYear(e.target.value));
                   }}
-                  className="w-full h-14 rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-50 text-lg px-4"
+                  className="h-12 w-full px-4"
                 />
               )}
             </div>
 
             {/* Branch Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Select Branch
               </label>
               <select
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
                 disabled={departmentLocked}
-                className="w-full h-14 rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-50 text-lg px-4 disabled:cursor-not-allowed disabled:opacity-70"
+                className="h-12 w-full px-4"
               >
                 {departmentsList.map((dept) => (
                   <option key={dept.id} value={dept.id}>
@@ -475,11 +461,11 @@ const formatIqacValue = (value) => {
           </div>
         </div>
         
-        <div className="bg-gray-50 p-6 md:p-8 border-t border-gray-100 flex flex-col sm:flex-row gap-4 justify-end">
+        <div className="border-t border-ink/20 p-6 md:p-8 flex flex-col sm:flex-row gap-4 justify-end">
           <button
             onClick={handleGenerateExcel}
             disabled={isGenerating}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition-colors disabled:opacity-50"
+            className="at-btn at-btn-primary"
           >
             <FiDownload />
             {isGenerating ? 'Fetching Data...' : 'Download Excel'}
@@ -488,7 +474,7 @@ const formatIqacValue = (value) => {
           {/*<button
             onClick={handleGeneratePDF}
             disabled={isGenerating}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50 shadow-md shadow-indigo-200"
+            className="at-btn at-btn-primary"
           >
             <FiDownload />
             {isGenerating ? 'Fetching Data...' : 'Generate Official PDF'}

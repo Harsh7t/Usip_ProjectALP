@@ -194,7 +194,7 @@ export default function ProfileDropdown() {
                                 <button
                                     type="submit"
                                     disabled={isLoading}
-                                    className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-200 hover:shadow-lg hover:-translate-y-0.5 active:scale-95 disabled:opacity-70 disabled:pointer-events-none transition-all flex items-center"
+                                    className="at-btn at-btn-primary"
                                 >
                                     {isLoading ? (
                                         <><span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin mr-2"></span> Updating...</>

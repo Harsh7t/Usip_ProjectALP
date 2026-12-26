@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeNumberInput, sanitizeSerialNumber, isSerialNumberField } from '../src/utils/aparInput.util.js';
-import { isInternalExportField } from '../src/utils/exportRecord.util.js';
+import { getReportOwner, isInternalExportField } from '../src/utils/exportRecord.util.js';
 import { getCurrentAcademicYear } from '../src/utils/academicYears.js';
 import { getStepStorageKey, parseSavedStep } from '../src/utils/aparStep.util.js';
 
@@ -51,4 +51,11 @@ test('printed reports hide database IDs but keep IDs people use', () => {
 test('the academic year does not move on 1 January', () => {
   assert.equal(getCurrentAcademicYear(new Date('2027-01-05T06:00:00Z')), '2026-27');
   assert.equal(getCurrentAcademicYear(new Date('2027-07-01T06:00:00Z')), '2027-28');
+});
+
+test("an officer's export names the faculty member under review, not the officer", () => {
+  const officer = { faculty_id: 'REV_OFFICER' };
+  assert.deepEqual(getReportOwner({ faculty_id: 'FAC_PAWAN', ay: '2026-27' }, officer, '2025-26'), { facultyId: 'FAC_PAWAN', ay: '2026-27' });
+  assert.deepEqual(getReportOwner(null, { teacherId: 'FAC_GUNJAN', id: 'x' }, '2026-27'), { facultyId: 'FAC_GUNJAN', ay: '2026-27' });
+  assert.deepEqual(getReportOwner(null, null, ''), { facultyId: '', ay: '' });
 });

@@ -86,7 +86,7 @@ export const DuplicateVerificationModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50"
             onClick={onClose}
         >
             <div
@@ -94,7 +94,7 @@ export const DuplicateVerificationModal = ({
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="px-6 py-4 bg-gradient-to-r from-yellow-50 to-orange-50 border-b border-yellow-200">
+                <div className="px-6 py-4 border-b border-yellow-200">
                     <div className="flex items-start gap-4">
                         <div className="p-2 bg-yellow-100 rounded-full">
                             <FiAlertTriangle className="w-6 h-6 text-yellow-600" />

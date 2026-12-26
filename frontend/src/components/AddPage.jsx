@@ -1152,9 +1152,9 @@ const AddPage = () => {
 
 
     return (
-        <div>
-            <h1 className="text-4xl font-bold mb-8">{editMode ? `Edit ${resource.title}` : resource.addLabel}</h1>
-            <div className="p-8 bg-white rounded-lg shadow-md">
+        <div className="mx-auto max-w-5xl">
+            <h1 className="mb-8">{editMode ? `Edit ${resource.title}` : resource.addLabel}</h1>
+            <div className="at-sheet p-5 sm:p-8">
                 {success && <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-800 rounded">{success}</div>}
                 {error && <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 rounded">{error}</div>}
                 <form onSubmit={handleSubmit}>
@@ -1166,17 +1166,17 @@ const AddPage = () => {
                         onFileChange={handleFileChange}
                         hideFileUploads={role === ROLES.IQAC_HEAD || role === ROLES.DEPARTMENT_HOD || role === 'IQAC Head' || role === 'Department HOD'}
                     />
-                    <div className="flex justify-end space-x-4 mt-8">
+                    <div className="mt-8 flex flex-wrap justify-end gap-3">
                         <Link
                             to={resource.tablePath}
-                            className="flex items-center space-x-2 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                            className="at-btn"
                         >
                             <FiX />
                             <span>Cancel</span>
                         </Link>
                         <button
                             type="submit"
-                            className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:bg-indigo-400"
+                            className="at-btn at-btn-primary"
                             disabled={loading}
                         >
                             {loading ? (
