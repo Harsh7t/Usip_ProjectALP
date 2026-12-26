@@ -36,7 +36,7 @@
     @apply bg-bone;
     content: '';
     position: absolute;
-    inset: calc(-0.75rem - 1px) 0 100%;
+    inset: calc(-0.75rem - 1px) -1px 100%;
 }
 
 /* Menus that open from the top bar */
