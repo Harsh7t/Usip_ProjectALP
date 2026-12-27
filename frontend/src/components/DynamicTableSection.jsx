@@ -437,7 +437,7 @@ export default function DynamicTableSection({
         }
 
         if (validationErrors.length > 0) {
-            toast.error(`Please resolve the following errors: ${validationErrors.join(', ')}`);
+            toast.error(`${validationErrors.slice(0, 3).join(', ')}${validationErrors.length > 3 ? ` and ${validationErrors.length - 3} more` : ''}`);
             return;
         }
 
