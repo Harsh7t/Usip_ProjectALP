@@ -1026,7 +1026,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                 </FormCard>
 
                 {/* 1.1 Courses taught at various levels */}
-                <FormCard title="1. Courses taught at various levels" printTitle="1. COURSES TAUGHT AT VARIOUS LEVELS" filled={coursesTaught.length > 0} status={coursesTaught.length ? `${coursesTaught.length} added` : 'Nothing added'}>
+                <FormCard title="1. Courses taught at various levels" printTitle="1. COURSES TAUGHT AT VARIOUS LEVELS" filled={coursesTaught.some((c) => isFilled(c.name_of_course))} status={`${coursesTaught.filter((c) => isFilled(c.name_of_course)).length || 'Nothing'} added`}>
                     <div className="space-y-4">
                         {editingCourseIndex === null ? (
                             <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
