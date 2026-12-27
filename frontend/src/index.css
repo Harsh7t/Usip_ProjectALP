@@ -56,11 +56,53 @@
     outline-offset: -2px;
 }
 
+/* Choices shown as buttons */
+.form-chip {
+    position: relative;
+    cursor: pointer;
+}
+
+.form-chip input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.form-chip span {
+    display: block;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 55%, transparent);
+    border-radius: 999px;
+    padding: 0.5rem 1rem;
+    font-size: 0.9375rem;
+    transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+
+.form-chip:hover span {
+    border-color: var(--color-ink);
+}
+
+.form-chip input:checked + span {
+    border-color: var(--color-oxblood);
+    background: var(--color-oxblood);
+    color: var(--color-sheet);
+}
+
+.form-chip input:focus-visible + span {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+}
+
+.form-chip input:disabled + span {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 /* Data tables */
 .data-table-wrapper {
     @apply overflow-hidden border border-ink/20 bg-sheet;
     border-radius: 1rem;
-    overflow: hidden;
 }
 
 .data-table-scroll {

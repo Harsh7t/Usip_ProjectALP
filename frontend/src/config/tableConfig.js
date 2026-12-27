@@ -1012,7 +1012,7 @@ const rawResources = [
       { header: 'Volume', accessor: 'volume', type: 'number', required: true, placeholder: 'Enter volume number' },
       { header: 'Issue', accessor: 'issue', required: true, placeholder: 'Enter issue number' },
       { header: 'ISSN', accessor: 'issn', required: true, placeholder: 'e.g., 1234-5678' },
-      { header: 'Page Numbers', accessor: 'page_numbers', type: 'number', required: true, placeholder: 'e.g., 10-25' },
+      { header: 'Page Numbers', accessor: 'page_numbers', required: true, placeholder: 'e.g., 10-25' },
       { header: 'Year', accessor: 'year_of_publication', type: 'monthYear', required: true, placeholder: 'e.g., 02-2026' },
       ACADEMIC_YEAR_FIELD,
       { header: 'DOI', accessor: 'doi', required: true, placeholder: 'e.g., 10.1000/xyz123' },

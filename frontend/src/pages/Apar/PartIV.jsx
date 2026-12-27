@@ -13,7 +13,7 @@ export default function PartIV({ formData, addItem, removeItem, updateArrayItem,
     });
 
     return (
-        <div className="p-2 space-y-8">
+        <div className="space-y-5">
             
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-100 pb-4">
@@ -29,7 +29,7 @@ export default function PartIV({ formData, addItem, removeItem, updateArrayItem,
                 </div>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
                 <DynamicTableSection
                     title="1.1. CURRICULUM DEVELOPMENT"
                     data={corporate.curriculum_development || []}
@@ -122,7 +122,7 @@ export default function PartIV({ formData, addItem, removeItem, updateArrayItem,
             </div>
 
             {/* Certification footer */}
-            <div className={`flex items-center gap-4 border p-4 rounded-lg transition-colors ${corporate.certify === 'true' || corporate.certify === true ? 'bg-green-50 border-green-200' : 'bg-indigo-50 border-indigo-200'}`}>
+            <div className={`flex items-center gap-4 border p-5 rounded-2xl transition-colors ${corporate.certify === 'true' || corporate.certify === true ? 'bg-green-50 border-green-200' : 'bg-indigo-50 border-indigo-200'}`}>
                 <div className="flex items-center h-5">
                     <input
                         id="certify"

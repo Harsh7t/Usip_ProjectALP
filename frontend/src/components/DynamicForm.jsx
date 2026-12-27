@@ -1,6 +1,9 @@
 import React from 'react';
 import { toast } from 'sonner';
 import SearchableSelect from './SearchableSelect';
+import ChipSelect from './ChipSelect';
+import { FormCard } from './FormCards';
+import { fieldSpan, groupFields, isChipField, isFilled, isRequired } from '../utils/formLayout.js';
 
 // Upgraded InputField with Number Validation & Min/Max bounds
 const InputField = ({ label, name, type = 'text', placeholder, value, onChange, required, min, max, disabled, className }) => {
@@ -128,9 +131,9 @@ const ObjectListField = ({ label, name, values = [], subFields = [], onChange, d
     };
 
     return (
-        <div className="border border-gray-200 p-4 rounded-lg col-span-1 md:col-span-2">
+        <div>
             <div className="flex items-center justify-between mb-4">
-                <label className="text-lg font-semibold text-gray-800">
+                <label className="font-semibold text-gray-800">
                     {label}
                     {subFields.some(f => f.required) && <span className="text-red-500 ml-1">*</span>}
                 </label>
@@ -138,9 +141,9 @@ const ObjectListField = ({ label, name, values = [], subFields = [], onChange, d
                     <button
                         type="button"
                         onClick={handleAddItem}
-                        className="at-btn at-btn-primary"
+                        className="at-btn"
                     >
-                        <span>+ Add Item</span>
+                        <span>Add person or item</span>
                     </button>
                 )}
             </div>
@@ -255,7 +258,7 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
             name: col.accessor,
             onChange,
             placeholder: col.placeholder || '',
-            required: col.required || false,
+            required: isRequired(col, formData),
             disabled: isDisabled
         };
 
@@ -265,7 +268,7 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
                     <div>
                         <label className="block text-sm font-semibold mb-2 text-gray-700">
                             {col.header}
-                            {col.required && <span className="text-red-500 ml-1">*</span>}
+                            {isRequired(col, formData) && <span className="text-red-500 ml-1">*</span>}
                         </label>
                         <div className={`flex items-center h-12 px-4 bg-gray-50/50 border border-gray-200/60 rounded-xl ${isDisabled ? 'opacity-50 pointer-events-none' : ''}`}>
                             <input
@@ -288,8 +291,18 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
                     <div>
                         <label className="block text-sm font-semibold mb-2 text-gray-700">
                             {col.header}
-                            {col.required && <span className="text-red-500 ml-1">*</span>}
+                            {isRequired(col, formData) && <span className="text-red-500 ml-1">*</span>}
                         </label>
+                        {isChipField(col, formData[col.accessor]) ? (
+                            <ChipSelect
+                                label={col.header}
+                                options={col.options}
+                                value={formData[col.accessor] || ''}
+                                onChange={(value) => onChange({ target: { name: col.accessor, value } })}
+                                required={isRequired(col, formData)}
+                                disabled={isDisabled}
+                            />
+                        ) : (
                         <select {...commonProps} value={formData[col.accessor] || ''} className="w-full h-12 px-4 bg-gray-50/50 border border-gray-200/60 rounded-xl focus:outline-none transition-all duration-300 hover:border-indigo-300 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/20 shadow-sm hover:shadow-md disabled:opacity-50 disabled:bg-gray-200">
                             <option value="" disabled>{col.placeholder || 'Select...'}</option>
                             {col.options?.map(option => (
@@ -298,6 +311,7 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
                                 </option>
                             ))}
                         </select>
+                        )}
                     </div>
                 );
             case 'textarea':
@@ -305,7 +319,7 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
                     <div>
                         <label className="block text-sm font-semibold mb-2 text-gray-700">
                             {col.header}
-                            {col.required && <span className="text-red-500 ml-1">*</span>}
+                            {isRequired(col, formData) && <span className="text-red-500 ml-1">*</span>}
                         </label>
                         <textarea
                             {...commonProps}
@@ -324,7 +338,7 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
                         <div>
                             <label className="block text-sm font-semibold mb-2 text-gray-700">
                                 {col.header}
-                                {col.required && <span className="text-red-500 ml-1">*</span>}
+                                {isRequired(col, formData) && <span className="text-red-500 ml-1">*</span>}
                             </label>
                             {col.description && (
                                 <p className="text-xs text-gray-500 mb-2 italic">
@@ -361,7 +375,6 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
                         label={col.header}
                         type="url"
                         value={formData[col.accessor] || ''}
-                        required={col.required}
                         {...commonProps}
                         className={`w-full h-12 px-4 bg-gray-50/50 border border-gray-200/60 rounded-xl focus:outline-none transition-all duration-300 hover:border-indigo-300 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/20 shadow-sm hover:shadow-md ${isDisabled ? 'opacity-50 bg-gray-200 cursor-not-allowed' : ''}`}
                     />
@@ -393,7 +406,7 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
                         entityType={col.entityType}
                         value={formData[col.accessor] || ''}
                         onChange={(value) => onChange({ target: { name: col.accessor, value } })}
-                        required={col.required}
+                        required={isRequired(col, formData)}
                         label={col.header}
                         disabled={isDisabled}
                     />
@@ -404,7 +417,6 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
                         label={col.header}
                         type={col.type || 'text'}
                         value={formData[col.accessor] || ''}
-                        required={col.required}
                         min={col.type === 'date' ? dateBounds.min : (col.type === 'number' ? 0 : undefined)}
                         max={col.type === 'date' ? dateBounds.max : undefined}
                         {...commonProps}
@@ -413,15 +425,26 @@ export default function DynamicForm({ resource, formData, onChange, files = {}, 
         }
     };
 
+    const shown = resource.columns.filter((col) =>
+        !col.hideInForm
+        && !(hideFileUploads && col.fileKey)
+        && (typeof col.showIf !== 'function' || col.showIf(formData)));
+    const has = (col) => isFilled(formData[col.accessor]) || Boolean(files[col.accessor]);
+
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {resource.columns
-                .filter(col => !col.hideInForm)
-                .map(col => {
-                    const rendered = renderField(col);
-                    if (!rendered) return null;
-                    return <div key={col.accessor}>{rendered}</div>;
-                })}
+        <div className="space-y-5">
+            {groupFields(shown).map(({ title, fields }) => {
+                const required = fields.filter((col) => isRequired(col, formData));
+                const left = required.filter((col) => !has(col)).length;
+                const filled = left === 0 && (required.length > 0 || fields.some(has));
+                return (
+                    <FormCard key={title} title={title} filled={filled} status={left ? `${left} left` : filled ? 'Done' : 'Optional'}>
+                        <div className="grid grid-cols-6 gap-x-4 gap-y-5">
+                            {fields.map((col) => <div key={col.accessor} className={fieldSpan(col)}>{renderField(col)}</div>)}
+                        </div>
+                    </FormCard>
+                );
+            })}
         </div>
     );
 }

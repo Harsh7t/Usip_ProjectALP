@@ -632,6 +632,8 @@
 import { FiPlus, FiTrash2, FiEdit2 } from 'react-icons/fi';
 import { toast } from 'sonner';
 import React, { useState } from 'react';
+import { FormCard } from '../../components/FormCards.jsx';
+import { isFilled } from '../../utils/formLayout.js';
 import DynamicTableSection from '../../components/DynamicTableSection';
 import FileUpload from '../../components/FileUpload';
 
@@ -947,7 +949,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
 
     return (
         <div
-            className="p-2 space-y-6"
+            className="space-y-5"
             onInputCapture={handleNumberInputCapture}
             onKeyDownCapture={handleNumberKeyDownCapture}
             onPasteCapture={handleNumberPasteCapture}
@@ -959,9 +961,9 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                 </h3>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
                 {/* Description of Duties */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-5">
                     <DynamicTableSection
                         title="DESCRIPTION OF DUTIES (DEPARTMENT LEVEL)"
                         data={teachingData?.description_of_duties_department || []}
@@ -989,8 +991,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                 </div>
 
                 {/* Mandatory Documents (Schema Alignment) */}
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-6 mb-6">
-                    <h4 className="text-md font-semibold text-blue-900 mb-4">Optional Documents</h4>
+                <FormCard title="Health checkup report" filled={isFilled(teachingData?.health_checkup_file)}>
                     {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label htmlFor="property-return" className="block text-sm font-medium text-gray-700 mb-1">Immovable Property Return (Document URL)</label>
@@ -1022,11 +1023,10 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                     </p>
                 )}
             </div>
-                </div>
+                </FormCard>
 
                 {/* 1.1 Courses taught at various levels */}
-                <div>
-                    <h4 className="text-md font-semibold text-gray-800 mb-2">1. COURSES TAUGHT AT VARIOUS LEVELS</h4>
+                <FormCard title="1. Courses taught at various levels" printTitle="1. COURSES TAUGHT AT VARIOUS LEVELS" filled={coursesTaught.length > 0} status={coursesTaught.length ? `${coursesTaught.length} added` : 'Nothing added'}>
                     <div className="space-y-4">
                         {editingCourseIndex === null ? (
                             <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
@@ -1086,7 +1086,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                                 )}
                             </div>
                         ) : (
-                            <div className="bg-indigo-50/30 border border-indigo-100 rounded-lg p-6">
+                            <div className="rounded-xl border border-oxblood/70 p-4 sm:p-5">
                                 <h5 className="font-semibold text-indigo-900 mb-4">{editingCourseIndex === -1 ? 'Add New Course' : 'Edit Course'}</h5>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
                                     <div>
@@ -1172,43 +1172,41 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                             </div>
                         )}
                     </div>
-                </div>
+                </FormCard>
 
                 {/* 1.2 Total of hours/periods provided in time table vs actually taken */}
-                <div>
-                    <h4 className="text-md font-semibold text-gray-800 mb-2">1.2. TOTAL NUMBER OF HOURS/ PERIODS PROVIDED IN THE TIME TABLE <span className="text-sm font-normal text-gray-500">(Only numbers allowed)</span></h4>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 mb-4">
-                        <div className="font-semibold mb-2">1.2.1. PROVIDED IN THE ACADEMIC YEAR</div>
+                <FormCard title="1.2. Hours in the timetable" printTitle="1.2. TOTAL NUMBER OF HOURS/ PERIODS PROVIDED IN THE TIME TABLE" filled={[timeTable?.provided, timeTable?.actual].every((h) => isFilled(h?.odd_semester) && isFilled(h?.even_semester))}>
+                    <div>
+                        <div className="font-semibold mb-2">1.2.1. Provided in the academic year</div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">FOR ODD SEMESTER<span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">For the odd semester<span className="text-red-500">*</span></label>
                                 <input id="time-table-provided-odd" type="number" min="0" required disabled={readOnly} value={timeTable?.provided?.odd_semester || ''} onChange={(e) => { updateField('teaching', 'time_table', { ...timeTable, provided: { ...timeTable.provided, odd_semester: e.target.value } }); }} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 hover:border-indigo-300 transition-all duration-200 px-4 py-2.5 disabled:bg-gray-100 disabled:text-gray-500" />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">FOR EVEN SEMESTER<span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">For the even semester<span className="text-red-500">*</span></label>
                                 <input id="time-table-provided-even" type="number" min="0" required disabled={readOnly} value={timeTable?.provided?.even_semester || ''} onChange={(e) => { updateField('teaching', 'time_table', { ...timeTable, provided: { ...timeTable.provided, even_semester: e.target.value } }); }} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 hover:border-indigo-300 transition-all duration-200 px-4 py-2.5 disabled:bg-gray-100 disabled:text-gray-500" />
                             </div>
                         </div>
 
-                        <div className="mt-4 font-semibold mb-2">1.2.2. ACTUALLY TAKEN DURING THE ACADEMIC YEAR</div>
+                        <div className="mt-4 font-semibold mb-2">1.2.2. Actually taken during the academic year</div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">FOR ODD SEMESTER<span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">For the odd semester<span className="text-red-500">*</span></label>
                                 <input id="time-table-actual-odd" type="number" min="0" max={timeTable?.provided?.odd_semester || ''} required disabled={readOnly} value={timeTable?.actual?.odd_semester || ''} onChange={(e) => { updateField('teaching', 'time_table', { ...timeTable, actual: { ...timeTable.actual, odd_semester: e.target.value } }); }} onBlur={() => validateTimeTableHours('odd_semester')} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 hover:border-indigo-300 transition-all duration-200 px-4 py-2.5 disabled:bg-gray-100 disabled:text-gray-500" />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">FOR EVEN SEMESTER<span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">For the even semester<span className="text-red-500">*</span></label>
                                 <input id="time-table-actual-even" type="number" min="0" max={timeTable?.provided?.even_semester || ''} required disabled={readOnly} value={timeTable?.actual?.even_semester || ''} onChange={(e) => { updateField('teaching', 'time_table', { ...timeTable, actual: { ...timeTable.actual, even_semester: e.target.value } }); }} onBlur={() => validateTimeTableHours('even_semester')} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 hover:border-indigo-300 transition-all duration-200 px-4 py-2.5 disabled:bg-gray-100 disabled:text-gray-500" />
                             </div>
                         </div>
                     </div>
-                </div>
+                </FormCard>
 
                 {/* 1.3 Work load per week */}
-                <div>
-                    <h4 className="text-md font-semibold text-gray-800 mb-2">1.3. WORK LOAD PER WEEK <span className="text-sm font-normal text-gray-500">(Only numbers allowed)</span></h4>
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 mb-4">
-                        <div className="font-semibold mb-2 text-indigo-800">FOR ODD SEMESTER</div>
+                <FormCard title="1.3. Workload per week" printTitle="1.3. WORK LOAD PER WEEK" filled={['odd_semester', 'even_semester'].every((s) => ['lectures', 'tutorials', 'practicals', 'seminars'].every((k) => isFilled(workloadWeek?.[s]?.[k])))}>
+                    <div>
+                        <div className="font-semibold mb-2 ">For the odd semester</div>
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                             <div>
                                 <label className="block text-sm text-gray-700 mb-1">Lectures<span className="text-red-500">*</span></label>
@@ -1228,7 +1226,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                             </div>
                         </div>
 
-                        <div className="font-semibold mb-2 text-indigo-800">FOR EVEN SEMESTER</div>
+                        <div className="font-semibold mb-2 ">For the even semester</div>
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div>
                                 <label className="block text-sm text-gray-700 mb-1">Lectures<span className="text-red-500">*</span></label>
@@ -1248,7 +1246,7 @@ export default function PartII({ formData, academicYear, addItem, removeItem, up
                             </div>
                         </div>
                     </div>
-                </div>
+                </FormCard>
 
                 {/* 2) Visit of faculty to other institution */}
                 <DynamicTableSection

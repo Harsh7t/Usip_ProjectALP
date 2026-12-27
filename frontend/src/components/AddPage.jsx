@@ -794,6 +794,7 @@ import { toast } from 'sonner';
 import { useIqacFilter } from '../context/IqacFilterContext.jsx';
 import { iqacApprovalService } from '../services/iqacApproval.service.js';
 
+import { FormCards } from './FormCards';
 import DynamicForm from './DynamicForm';
 
 const getInitialFormData = (resource) => {
@@ -1152,11 +1153,9 @@ const AddPage = () => {
 
 
     return (
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-6xl">
             <h1 className="mb-8">{editMode ? `Edit ${resource.title}` : resource.addLabel}</h1>
-            <div className="at-sheet p-5 sm:p-8">
-                {success && <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-800 rounded">{success}</div>}
-                {error && <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 rounded">{error}</div>}
+            <FormCards>
                 <form onSubmit={handleSubmit}>
                     <DynamicForm
                         resource={resource}
@@ -1166,7 +1165,11 @@ const AddPage = () => {
                         onFileChange={handleFileChange}
                         hideFileUploads={role === ROLES.IQAC_HEAD || role === ROLES.DEPARTMENT_HOD || role === 'IQAC Head' || role === 'Department HOD'}
                     />
-                    <div className="mt-8 flex flex-wrap justify-end gap-3">
+                    <div className="sticky bottom-3 z-10 mt-5 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-ink/45 bg-sheet p-3">
+                        <div aria-live="polite" className="min-w-0 flex-1 basis-60 px-2">
+                            {success && <p className="text-status-good">{success}</p>}
+                            {error && <p className="text-status-bad">{error}</p>}
+                        </div>
                         <Link
                             to={resource.tablePath}
                             className="at-btn"
@@ -1182,18 +1185,18 @@ const AddPage = () => {
                             {loading ? (
                                 <>
                                     <FiLoader className="animate-spin" />
-                                    <span>{editMode ? 'Updating...' : 'Saving...'}</span>
+                                    <span>Saving...</span>
                                 </>
                             ) : (
                                 <>
                                     <FiSave />
-                                    <span>{editMode ? 'Update' : 'Save'}</span>
+                                    <span>Save</span>
                                 </>
                             )}
                         </button>
                     </div>
                 </form>
-            </div>
+            </FormCards>
 
             {/* Duplicate Detection Modal */}
             <DuplicateVerificationModal

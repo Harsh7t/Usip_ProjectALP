@@ -3,6 +3,9 @@ import { FiPlus, FiTrash2, FiEdit2, FiX, FiSave } from 'react-icons/fi';
 import { toast } from 'sonner';
 import SearchableSelect from './SearchableSelect';
 import FileUpload from './FileUpload';
+import ChipSelect from './ChipSelect';
+import { FormCard } from './FormCards';
+import { fieldSpan, groupFields, isChipField, isFilled, isRequired, sentenceTitle } from '../utils/formLayout.js';
 import { StudentService } from '../services/student.services.js';
 import { Api } from '../api/Api.js';
 import { isDecimalField, isSerialNumberField, sanitizeNumberInput, sanitizeSerialNumber } from '../utils/aparInput.util.js';
@@ -86,6 +89,7 @@ export default function DynamicTableSection({
         const lower = String(key || '').toLowerCase();
         if (type === 'email' || lower.includes('email')) return sanitizeEmail(v);
         if (lower.includes('url') || lower.includes('link') || lower.includes('http') || lower.includes('doi')) return sanitizeUrl(v);
+        if (lower === 'page_numbers') return v.replace(/[^0-9,\- ]/g, '');
         if (type === 'date') return v;
         if (isDecimalField(key)) return sanitizeNumberInput(key, v);
         if (isSerialNumberField(key)) return sanitizeSerialNumber(v);
@@ -316,7 +320,7 @@ export default function DynamicTableSection({
         return null;
     };
 
-    const handleSave = async () => {
+    const handleSave = async (addAnother = false) => {
         // Validation: Check for duplicates if uniqueKey is provided
         if (uniqueKey && tempItem[uniqueKey]) {
             const isDuplicate = data.some((item, idx) => {
@@ -495,7 +499,8 @@ export default function DynamicTableSection({
             }
             
             if (success !== false) {
-                handleCancel();
+                if (addAnother) handleStartAdd();
+                else handleCancel();
             }
         } catch (e) {
             console.error(e);
@@ -635,15 +640,46 @@ export default function DynamicTableSection({
         }));
     };
 
+    const isShown = (f, item) => !(typeof f.hidden === 'function' ? f.hidden(item) : f.hidden) && (typeof f.showIf !== 'function' || f.showIf(item));
+    const showValue = (f, value) => {
+        if (!isFilled(value)) return '';
+        if (f.type === 'date') return new Date(value).toLocaleDateString();
+        if (f.type === 'monthYear') return formatMonthYearValue(value);
+        return ['file', 'objectList', 'entitySelect'].includes(f.type) || typeof value === 'object' ? '' : String(value);
+    };
+    // Each entry is listed by its name, followed by its first few answers.
+    const describe = (item) => {
+        const name = showValue({}, item[uniqueKey]) || fields.map((f) => showValue(f, item[f.key])).find(Boolean) || 'Entry';
+        const rest = fields.filter((f) => isShown(f, item)).map((f) => showValue(f, item[f.key])).filter((v) => v && v !== name);
+        return { name, rest: rest.slice(0, 4).join(', ') };
+    };
+    const missingIn = (item) => fields.filter((f) => isShown(f, item) && isRequired(f, item) && !isFilled(item[f.key])).length;
+
     return (
-        <div className="space-y-6 mb-8">
-            <div className="flex justify-between items-center mb-4">
-                <label className="block min-w-0 text-lg font-semibold text-gray-800">{title}</label>
-            </div>
+        <FormCard title={sentenceTitle(title)} printTitle={title} filled={data.length > 0} status={data.length ? `${data.length} added` : 'Nothing added'}>
+            {!readOnly && data.length > 0 && (
+                <ul className="mb-4 print:hidden">
+                    {data.map((item, idx) => {
+                        const { name, rest } = describe(item);
+                        const missing = missingIn(item);
+                        return (
+                            <li key={idx} className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink/15 py-3 ${isAdding && editingIndex === idx ? 'text-oxblood' : ''}`}>
+                                <div className="min-w-0 flex-1 basis-52">
+                                    <p className="font-medium">{name}</p>
+                                    {rest && <p className="text-sm text-ink/70">{rest}</p>}
+                                </div>
+                                {missing > 0 && <span className="rounded-full bg-status-warn/15 px-3 py-1 text-label text-status-warn">{missing} left</span>}
+                                <button type="button" onClick={() => handleStartEdit(idx, item)} aria-label={`Edit ${name}`} className="at-link text-sm">Edit</button>
+                                {onRemove && <button type="button" onClick={() => onRemove(idx)} disabled={isAdding} aria-label={`Delete ${name}`} className="at-link text-sm disabled:cursor-not-allowed disabled:opacity-50">Delete</button>}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
 
             {/* List View (Table) */}
-            {!isAdding && (
-                <div className="data-table-wrapper shadow-md">
+            {(!isAdding || readOnly) && (
+                <div className={`data-table-wrapper ${readOnly ? '' : 'hidden print:block'}`}>
                     <div className="data-table-scroll">
                     <table className="data-table text-left">
                         <thead>
@@ -746,27 +782,37 @@ export default function DynamicTableSection({
 
             {/* Add/Edit Form */}
             {isAdding && (
-                <div className="form-card-body rounded-xl border border-indigo-100 bg-indigo-50/30 p-6">
-                    <h4 className="text-md font-bold text-gray-800 mb-4">{editingIndex !== null ? 'Edit Entry' : 'Add New Entry'}</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {fields.map(f => {
-                            const isVisible = typeof f.showIf === 'function' ? f.showIf(tempItem) : true;
-                            const isHidden = typeof f.hidden === 'function' ? f.hidden(tempItem) : f.hidden;
-                            if (!isVisible || isHidden) return null;
+                <div className="rounded-xl border border-oxblood/70 p-4 sm:p-5">
+                    <h5 className="sr-only">{editingIndex !== null ? 'Edit entry' : 'New entry'}</h5>
+                    {groupFields(fields.filter(f => isShown(f, tempItem))).map((group, groupIndex, groups) => (
+                    <div key={group.title} className={groupIndex ? 'mt-6' : ''}>
+                    {groups.length > 1 && <h6 className="mb-3 font-semibold">{group.title}</h6>}
+                    <div className="grid grid-cols-6 gap-4">
+                        {group.fields.map(f => {
                             const isDisabled = typeof f.disabled === 'function' ? f.disabled(tempItem) : f.disabled;
                             return (
-                            <div key={f.key} className={f.fullWidth ? "md:col-span-2" : ""}>
+                            <div key={f.key} className={fieldSpan(f)}>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
                                     {f.label} {(f.required || (typeof f.requiredIf === 'function' && f.requiredIf(tempItem))) && <span className="text-red-600">*</span>}
                                 </label>
-                                {f.type === 'textarea' ? (
+                                {f.type === 'textarea' || f.key === 'description' ? (
                                     <textarea
                                         rows={3}
+                                        placeholder={f.placeholder}
                                         value={tempItem[f.key] || ''}
                                         onChange={(e) => handleChange(f.key, sanitizeForResearchKey(f.key, e.target.value, 'text'))}
                                         required={f.required || (typeof f.requiredIf === 'function' && f.requiredIf(tempItem))}
                                         disabled={isDisabled || f.readOnly || readOnly}
                                         className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 hover:border-indigo-300 transition-all duration-200 p-3"
+                                    />
+                                ) : isChipField(f, tempItem[f.key]) ? (
+                                    <ChipSelect
+                                        label={f.label}
+                                        options={f.options}
+                                        value={tempItem[f.key] || ''}
+                                        onChange={(value) => handleChange(f.key, value)}
+                                        required={isRequired(f, tempItem)}
+                                        disabled={isDisabled || f.readOnly || readOnly}
                                     />
                                 ) : f.type === 'select' ? (
                                     <select
@@ -1011,27 +1057,21 @@ export default function DynamicTableSection({
                             </div>
                         )})}
                     </div>
-                    <div className="flex justify-end gap-3 mt-6">
-                        <button type="button" onClick={handleCancel} className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</button>
-                        <button type="button" onClick={handleSave} className="at-btn at-btn-primary">
-                            <FiSave className="mr-2" /> Save Entry
-                        </button>
+                    </div>
+                    ))}
+                    <div className="mt-6 flex flex-wrap justify-end gap-3">
+                        <button type="button" onClick={handleCancel} className="at-btn">Cancel</button>
+                        {editingIndex === null && <button type="button" onClick={() => handleSave(true)} className="at-btn">Save and add another</button>}
+                        <button type="button" onClick={() => handleSave()} className="at-btn at-btn-primary"><FiSave /> Save</button>
                     </div>
                 </div>
             )}
 
             {!isAdding && !readOnly && (
-                <div className="mt-6">
-                    <button
-                        type="button"
-                        onClick={handleStartAdd}
-                        className="at-btn at-btn-primary"
-                    >
-                        <FiPlus className="mr-2" />
-                        Add Entry
-                    </button>
-                </div>
+                <button type="button" onClick={handleStartAdd} className="at-btn print:hidden">
+                    <FiPlus /> {data.length ? 'Add another' : 'Add entry'}
+                </button>
             )}
-        </div>
+        </FormCard>
     );
 }

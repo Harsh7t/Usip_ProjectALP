@@ -106,7 +106,7 @@ export default function PartIII({ formData, academicYear, addItem, removeItem, u
     });
 
     return (
-        <div className="p-2 space-y-10">
+        <div className="space-y-5">
             <div className="flex items-center justify-between border-b border-gray-100 pb-4">
                 <h3 className="text-xl font-bold text-gray-800 flex items-center">
                     Part III - RESEARCH & DEVELOPMENT
@@ -229,7 +229,7 @@ export default function PartIII({ formData, academicYear, addItem, removeItem, u
                     { label: 'Volume', key: 'volume', type: 'number', min: 0, required: true, placeholder: 'Volume' },
                     { label: 'Issue', key: 'issue', required: true, placeholder: 'Issue' },
                     { label: 'ISSN', key: 'issn', required: true, placeholder: 'Enter ISSN' },
-                    { label: 'Pages', key: 'page_numbers',type: 'number', min: 0, required: true, placeholder: 'Page numbers' },
+                    { label: 'Pages', key: 'page_numbers', required: true, placeholder: 'e.g. 10-25' },
                     { label: 'Month-Year', key: 'year_of_publication',type: 'monthYear', ...academicCycleMonthYearBounds, required: true, placeholder: 'e.g., 02-2026' },
                     { label: 'Indexing', key: 'indexing', type: 'select', options: ['SCI', 'SCIE', 'Scopus', 'Web of Science', 'PubMed', 'UGC Care', 'Google Scholar', 'Other'], required: true, placeholder: 'Select Indexing' },
                     { label: 'Specify Indexing', key: 'indexing_other', showIf: (item) => item.indexing === 'Other', requiredIf: (item) => item.indexing === 'Other', placeholder: 'Enter custom indexing' },
@@ -714,10 +714,10 @@ export default function PartIII({ formData, academicYear, addItem, removeItem, u
             />
 
             {/* 3.. Textareas */}
-            < div className="space-y-6 pt-6 border-t border-gray-100" >
+            < div className="space-y-5" >
                 <div>
-                    <label className="block text-md font-semibold text-gray-800 mb-2">9. SUMMER INSTITUTES, REFRESHER OR ORIENTATION COURSES</label>
-                    <div className="space-y-4">
+                    <label className="block text-md font-semibold text-gray-800 mb-2">9. Summer institutes, refresher or orientation courses</label>
+                    <div className="space-y-5">
                         <DynamicTableSection
                             title="9.1. ATTENDED"
                             data={formData.research.summer_institutes_attended || []}
@@ -738,8 +738,8 @@ export default function PartIII({ formData, academicYear, addItem, removeItem, u
                         />
                     </div>
                 </div>
-                <div className="space-y-4">
-                    <label className="block text-md font-semibold text-gray-800 mb-2">10. DETAILS OF GUIDANCE FOR:</label>
+                <div className="space-y-5">
+                    <label className="block text-md font-semibold text-gray-800 mb-2">10. Guidance</label>
                     <DynamicTableSection
                         title="10.1. U.G. AND P.G. PROJECT GUIDANCE"
                         data={formData.research.ug_pg_guidance || []}
@@ -765,7 +765,7 @@ export default function PartIII({ formData, academicYear, addItem, removeItem, u
             {/* 5) Patents & Consultancy */}
             <div className="pt-6 border-t border-gray-100 space-y-8">
                 <div>
-                    <label className="block text-md font-semibold text-gray-800 mb-2">11. DETAILS OF INDUSTRIAL INTERACTION / PROFESSIONAL CONSULTANCY / PATENTS</label>
+                    <label className="block text-md font-semibold text-gray-800 mb-2">11. Industrial interaction, consultancy and patents</label>
 
 
 
@@ -872,7 +872,7 @@ export default function PartIII({ formData, academicYear, addItem, removeItem, u
             </div>
 
             {/* 6 & 7 Textareas */}
-            <div className="space-y-6 pt-6 border-t border-gray-100">
+            <div className="space-y-5">
                 <DynamicTableSection
                     title="12. MEMBERSHIP OR FELLOWSHIP OF PROFESSIONAL/ACADEMIC BODIES, SOCIETIES ETC."
                     data={formData.research.memberships_text || []}

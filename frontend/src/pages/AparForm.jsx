@@ -15,6 +15,7 @@ import { AparFormGradedService } from '../services/apar_form_graded.services.js'
 import { aparFormReportingService } from '../services/apar_form_reporting.service.js'
 import AparLogin from '../components/AparLogin.jsx';
 import PartIPersonal from './Apar/PartIPersonal.jsx';
+import { FormCard, FormCards } from '../components/FormCards.jsx';
 import PartII from './Apar/PartII.jsx';
 import PartIII from './Apar/PartIII.jsx';
 import PartIV from './Apar/PartIV.jsx';
@@ -721,7 +722,6 @@ export default function AparForm() {
     const gradedId = aparUser?.teacherId || aparUser?.faculty_id || aparUser?.id;
 
     const totalSteps = getSteps();
-    const [personalOpen, setPersonalOpen] = useState(true);
 
     const [submittedForms, setSubmittedForms] = useState([]);
     const [certified, setCertified] = useState(false);
@@ -1582,6 +1582,8 @@ export default function AparForm() {
 
                 if (type === 'checkbox') {
                     valid = el.checked;
+                } else if (type === 'radio') {
+                    valid = nodes.some(n => n.name === el.name && n.checked);
                 } else if (tag === 'select') {
                     valid = el.value !== '' && el.value !== null && el.value !== undefined;
                 } else {
@@ -1605,6 +1607,7 @@ export default function AparForm() {
                     const tag = (el.tagName || '').toLowerCase();
                     const type = el.type || '';
                     if (type === 'checkbox') return !el.checked;
+                    if (type === 'radio') return !nodes.some(n => n.name === el.name && n.checked);
                     if (tag === 'select') return !(el.value !== '' && el.value !== null && el.value !== undefined);
                     return !(el.value !== null && el.value !== undefined && String(el.value).trim() !== '');
                 });
@@ -2311,7 +2314,7 @@ export default function AparForm() {
                 </div>
             </div>
 
-            <div className="at-sheet relative mx-auto max-w-7xl p-5 sm:p-10 print:border-none print:bg-white print:p-0">
+            <div className="relative mx-auto max-w-7xl print:bg-white">
                 {viewMode === 'list' && (activeRole === 'Reporting Officer' || activeRole === 'Reviewing Officer') ? (
                     <>
                         <div>
@@ -2372,7 +2375,11 @@ export default function AparForm() {
                         )}
                         {(!(activeRole === 'Officer (Graded)') || ((!profileGate.checked || profileGate.ok) && !formLoadError)) && (
                         <>
-                        <div className="mb-8 print:border-b-2 print:border-gray-200 print:pb-6">
+                        <div className="mb-5 print:hidden">
+                            <h1>Annual performance appraisal</h1>
+                            <p className="mt-2 text-ink/75">Delhi Technological University, for Professor, Associate Professor and Assistant Professor</p>
+                        </div>
+                        <div className="mb-8 hidden print:block print:border-b-2 print:border-gray-200 print:pb-6">
                             <div className="mb-6 flex flex-col items-center justify-center gap-x-6 gap-y-3 sm:flex-row print:flex-row">
                                 <img src="/dtu_logo.jpeg" alt="DTU Logo" className="h-28 w-auto object-contain" />
                                 <div className="text-center">
@@ -2389,20 +2396,20 @@ export default function AparForm() {
                             </div>
                         </div>
 
-                        <nav aria-label="Form sections" className="sticky top-[4.75rem] z-10 -mx-5 mb-8 border-y border-ink/20 bg-sheet px-5 sm:-mx-10 sm:px-10 print:hidden">
-                            <p className="py-3 font-medium sm:hidden">
+                        <nav aria-label="Form sections" className="sticky top-[4.75rem] z-10 mb-3 bg-bone py-3 print:hidden">
+                            <p className="at-sheet rounded-xl px-4 py-3 font-medium sm:hidden">
                                 Step {currentStep} of {totalSteps}: {getStepTitle(currentStep)}
                             </p>
-                            <ol className="hidden sm:flex">
+                            <ol className="hidden gap-2 sm:flex">
                                 {Array.from({ length: totalSteps }, (_, i) => i + 1).map((step) => (
                                     <li key={step} className="flex-1">
                                         <button
                                             type="button"
                                             onClick={() => handleStepClick(step)}
                                             aria-current={step === currentStep ? 'step' : undefined}
-                                            className={`-mt-px flex h-full w-full cursor-pointer items-baseline gap-2.5 border-t-3 py-3 pr-3 text-left text-sm transition-colors duration-200 hover:text-oxblood ${step === currentStep ? 'border-oxblood font-medium text-ink' : step < currentStep ? 'border-ink/60 text-ink/80' : 'border-transparent text-ink/70'}`}
+                                            className={`flex h-full w-full cursor-pointer items-center gap-2.5 rounded-xl border bg-sheet px-3 py-2.5 text-left text-sm font-medium leading-tight transition-colors duration-200 ${step === currentStep ? 'border-oxblood ring-1 ring-oxblood' : 'border-ink/20 hover:border-ink/60'}`}
                                         >
-                                            <span className={`at-title text-2xl leading-none ${step === currentStep ? 'text-oxblood' : ''}`}>{step}</span>
+                                            <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${step === currentStep ? 'bg-oxblood text-sheet' : 'bg-bone'}`}>{step}</span>
                                             {getStepTitle(step)}
                                         </button>
                                     </li>
@@ -2413,37 +2420,32 @@ export default function AparForm() {
                         <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
                             <div id="apar-step-1" className={currentStep === 1 ? 'block animate-fade-in' : 'hidden print:block'}>
                                 <div>
-                                    <div>
-                                        <button type="button" onClick={() => setPersonalOpen(p => !p)} className="at-link mb-3 text-sm">
-                                            {personalOpen ? 'Hide' : 'Show'} Personal Data
-                                        </button>
-                                    </div>
-                                    {personalOpen && <div><PartIPersonal personal={formData.personal} onChange={handlePersonalChange} readOnly={isReadOnlyMode()} departments={departments} qualifications={formData.profileQualifications} /></div>}
+                                    <FormCard title="Personal data"><PartIPersonal personal={formData.personal} onChange={handlePersonalChange} readOnly={isReadOnlyMode()} departments={departments} qualifications={formData.profileQualifications} /></FormCard>
                                 </div>
                             </div>
 
                             <div id="apar-step-2" className={currentStep === 2 ? 'block animate-fade-in' : 'hidden print:block'}>
                                 <div>
-                                    <PartII formData={formData} academicYear={activeAparAcademicYear} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateAssessment={updateAssessment} updateField={updateField} readOnly={isReadOnlyMode()} triggerSave={(nextData) => handleSaveDraft(true, nextData)} />
+                                    <FormCards><PartII formData={formData} academicYear={activeAparAcademicYear} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateAssessment={updateAssessment} updateField={updateField} readOnly={isReadOnlyMode()} triggerSave={(nextData) => handleSaveDraft(true, nextData)} /></FormCards>
                                 </div>
                             </div>
 
                             <div id="apar-step-3" className={currentStep === 3 ? 'block animate-fade-in' : 'hidden print:block'}>
                                 <div>
-                                    <PartIII formData={formData} academicYear={activeAparAcademicYear} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateField={updateField} readOnly={isReadOnlyMode()} onSaveMonthly={handleSaveMonthly} />
+                                    <FormCards><PartIII formData={formData} academicYear={activeAparAcademicYear} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateField={updateField} readOnly={isReadOnlyMode()} onSaveMonthly={handleSaveMonthly} /></FormCards>
                                 </div>
                             </div>
 
                             <div id="apar-step-4" className={currentStep === 4 ? 'block animate-fade-in' : 'hidden print:block'}>
                                 <div>
-                                    <PartIV formData={formData} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateField={updateField} readOnly={isReadOnlyMode()} />
+                                    <FormCards><PartIV formData={formData} addItem={addItem} removeItem={requestDelete} updateArrayField={updateArrayField} updateArrayItem={updateArrayItem} updateField={updateField} readOnly={isReadOnlyMode()} /></FormCards>
                                 </div>
                             </div>
 
                             {(activeRole === 'Reporting Officer' || activeRole === 'Reviewing Officer') && (
                                 <div id="apar-step-5" className={currentStep === 5 ? 'block animate-fade-in' : 'hidden print:block'}>
                                     <div>
-                                        <PartV formData={formData} updateAssessment={updateAssessment} activeRole={activeRole} formStatus={formStatus} />
+                                        <div className="at-sheet p-5 sm:p-6 print:border-none print:bg-white print:p-0"><PartV formData={formData} updateAssessment={updateAssessment} activeRole={activeRole} formStatus={formStatus} /></div>
                                     </div>
                                 </div>
                             )}
@@ -2451,13 +2453,13 @@ export default function AparForm() {
                             {activeRole === 'Reviewing Officer' && (
                                 <div id="apar-step-6" className={currentStep === 6 ? 'block animate-fade-in' : 'hidden print:block'}>
                                     <div>
-                                        <PartVIRemarks formData={formData} updateRemarks={updateRemarks} formStatus={formStatus} />
+                                        <div className="at-sheet p-5 sm:p-6 print:border-none print:bg-white print:p-0"><PartVIRemarks formData={formData} updateRemarks={updateRemarks} formStatus={formStatus} /></div>
                                     </div>
                                 </div>
                             )}
 
                             <div id={`apar-step-${totalSteps}`} className={currentStep === totalSteps ? 'block animate-fade-in' : 'hidden print:block'}>
-                                <div>
+                                <div className="at-sheet p-5 sm:p-8 print:border-none print:bg-white print:p-0">
                                     <h3 className="at-title mb-6 border-b border-ink/20 pb-4 text-chapter">One Final Check</h3>
                                     <p className="text-sm text-gray-600 mb-6">
                                         {activeRole === 'Reporting Officer' || activeRole === 'Reviewing Officer'
@@ -2520,7 +2522,7 @@ export default function AparForm() {
                             </div>
 
                             {(
-                                <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-ink/20 pt-6 print:hidden">
+                                <div className="sticky bottom-3 z-10 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/45 bg-sheet p-3 print:hidden">
                                     <button
                                         type="button"
                                         onClick={prevStep}
