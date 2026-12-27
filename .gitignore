@@ -8,3 +8,6 @@ usernamepassword.txt
 
 node_modules/
 .DS_Store
+
+# Copy of the accounts and records, shared only by hand
+setup-data/*.gz

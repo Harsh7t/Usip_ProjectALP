@@ -32,8 +32,8 @@ services:
     depends_on:
       mongodb:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
+      minio:
+        condition: service_started
 
   mongodb:
     image: mongo:7
@@ -41,9 +41,11 @@ services:
       - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
+      # Loads setup-data/apar.archive.gz the first time, while the database is still empty.
+      - ./setup-data:/docker-entrypoint-initdb.d:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "mongodb://mongodb:27017", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -67,7 +69,9 @@ services:
         condition: service_healthy
 
   minio:
-    image: minio/minio:latest
+    # minio/minio was removed from Docker Hub. Root, because existing volumes are owned by root.
+    image: cgr.dev/chainguard/minio:latest
+    user: "0:0"
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
@@ -78,18 +82,6 @@ services:
     volumes:
       - minio-data:/data
     restart: unless-stopped
-
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      - minio
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
-      MINIO_BUCKET: ${MINIO_BUCKET:-apar-storage}
-    entrypoint: >
-      /bin/sh -c "until mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD; do sleep 1; done;
-      mc mb --ignore-existing local/$$MINIO_BUCKET"
 
 volumes:
   minio-data:
